@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; script-src 'sha256-SliGpWjL4dOtv74BHiAc9XtvbfzfHk1CsYtm8wvxGuU='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; script-src 'sha256-xrrLYBopK386JLYGJR0arNB/13cXpdkjLjPtLYh3ToA='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -126,6 +126,7 @@ dialog{border:0;border-radius:21px;width:min(600px,calc(100vw - 36px));max-heigh
 dialog::backdrop{background:#102b335c;backdrop-filter:blur(3px)}
 .panelhead{position:sticky;top:0;padding:14px 24px;border-bottom:1px solid var(--line);background:white;z-index:1;font-size:16px}
 .panelhead button,.dimBtn{width:32px;height:32px;border-radius:8px;color:var(--muted)}
+.panelhead strong{min-width:0;overflow-wrap:anywhere}.panelhead button{flex-shrink:0}
 #content{padding:22px 26px 26px;overflow-wrap:anywhere}
 #content h2{font-size:22px;line-height:1.4}
 #content p{margin:6px 0 10px;font-size:14px;line-height:1.75;color:var(--muted)}
@@ -393,6 +394,23 @@ nav button{font-size:12px;gap:3px}
 #kit label{display:inline-flex;align-items:center}
 .kitOpen .scope,.kitOpen #results{display:none}
 @media(max-width:530px){#tools612 button{flex:auto;padding:6px;font-size:13px;gap:4px}.kitbar{gap:6px}.kitbar button,.kitbar label{padding:6px 9px;font-size:13px}}
+
+#returnBar{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--dark)}
+#returnBar select{max-width:145px;background:transparent;color:inherit;border:0;font-weight:600}
+#review612{padding:7px 12px;border-radius:20px;background:white;border:1px solid #b7dbd0;font-weight:600}
+#review612.due{background:#fff4dc;color:#854300;border-color:#ebca88}
+#returnWarn{color:#893500;font-size:13px;margin-top:8px}
+.returnCard{border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0}
+.returnCard.out{border-color:#edd3a1;background:#fffcf5}
+.returnCard h3{overflow-wrap:anywhere}
+.returnCard small{display:block;color:var(--muted);margin:5px 0}
+.returnCard strong{font-size:14px;color:var(--dark)}
+.returnCard.out strong{color:#91500b}
+.returnCard .kitbar,.takeHere{margin-top:10px;gap:7px}
+.pick612{display:block;max-width:100%;font-size:14px;padding:8px 0}
+.pick612 input{accent-color:var(--primary);margin-right:7px}
+#content .returnCard .changed{color:#91420c;font-size:13px}
+#returnLater{width:100%}
 </style>
 </head>
 <body>
@@ -461,6 +479,7 @@ nav button{font-size:12px;gap:3px}
 </form>
 <div id="examples"><span>试试别名</span><button>DMF</button><button>烧碱</button><button>三氯甲烷</button><button>LiTFSI</button></div>
 <div id="tools612"><button id="batchBtn" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>批量查询</button><button id="favBtn" aria-pressed="false">我的常用试剂</button></div>
+<div id="returnBar"><label>当前清单 <select id="returnWho" aria-label="切换个人清单"></select></label><button id="review612">归还提醒</button></div><div id="returnWarn" role="status" hidden></div>
 </div></section>
 <section id="kit" hidden>
 <div class="kithead" style="margin:0 0 12px"><h2 id="kitName"></h2><button class="link" id="leaveKit">返回单项查询</button></div>
@@ -713,13 +732,14 @@ function render(){
 function refresh(){limit=20;render()}
 function resetZone(){zone=-1;cut='';refresh()}
 function searchFor(x){
+ cancel612();
  mode612='';
  $('query').value=x;resetZone();
  if(window.innerWidth>650){$('query').focus();$('query').setSelectionRange(x.length,x.length)}
  else $('query').blur();
 }
-$('query').oninput=()=>{mode612='';refresh()};
-$('search').onsubmit=e=>{e.preventDefault();mode612='';refresh();$('query').blur();if($('results').getBoundingClientRect().top>window.innerHeight*.60)$('zones').scrollIntoView({block:'start'})};
+$('query').oninput=()=>{mode612='';refresh();schedule612()};
+$('search').onsubmit=e=>{e.preventDefault();mode612='';refresh();rememberQuery612();$('query').blur();if($('results').getBoundingClientRect().top>window.innerHeight*.60)$('zones').scrollIntoView({block:'start'})};
 $('zones').onclick=e=>{const b=e.target.closest('button');if(b){zone=+b.dataset.i;cut='';refresh();$('zones').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
 $('examples').onclick=e=>{if(e.target.tagName==='BUTTON')searchFor(e.target.textContent)};
 $('shelf').onchange=e=>{cut=e.target.value;refresh()};
@@ -729,7 +749,7 @@ $('top').onclick=()=>{window.scrollTo(0,0);$('query').focus({preventScroll:true}
 $('more').onclick=()=>{const prev=limit;limit+=30;render();$('list').querySelector('[data-entry="'+prev+'"]')?.focus({preventScroll:true})};
 $('results').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
- if('entry'in b.dataset)details(current[+b.dataset.entry]);
+ if('entry'in b.dataset)inspect612(current[+b.dataset.entry]);
  if(b.dataset.act==='resetZone')resetZone();
  if(b.dataset.act==='reset')searchFor('');
 };
@@ -760,7 +780,7 @@ function record(r,g){
  const source=r.web?'网站新增登记'+(r.spec?' · '+r.spec:''):'原表来源　'+r.P+' · '+r.Q+'　/　整合表第 '+r.row+' 行';
  let tip=g.kind!=='ok'&&r.S?r.S:'';
  if(g.kind==='bycas')tip='名称按原表 CAS 查询得到，请核对瓶签上的完整名称和 CAS。';
- return '<div class="record"><div class="smallhead">'+loc(r)+'<b>'+r.A+'</b></div><p>'+(r.web?'瓶签名称':'原文')+'　'+esc(r.N)+' '+mark+'</p><div class="source">'+esc(source)+'</div>'+(area(r)===3?'<div class="source">小手套箱按分组登记，无层号</div>':'')+(tip?'<p class="check">'+esc(tip)+'</p>':'')+(r.changed?'<div class="source">最近登记变更　'+stamp(r.changed)+'</div>':'')+actions(r)+'</div>';
+ return '<div class="record"><div class="smallhead">'+loc(r)+'<b>'+r.A+'</b></div><p>'+(r.web?'瓶签名称':'原文')+'　'+esc(r.N)+' '+mark+'</p><div class="source">'+esc(source)+'</div>'+(area(r)===3?'<div class="source">小手套箱按分组登记，无层号</div>':'')+(tip?'<p class="check">'+esc(tip)+'</p>':'')+(r.changed?'<div class="source">最近登记变更　'+stamp(r.changed)+'</div>':'')+'<div class="takeHere kitbar" data-here="'+r.A+'">'+takeHere612(r.A)+'</div>'+actions(r)+'</div>';
 }
 function detailTip(g){
  return ({pending:'清单只提供了原文，名称尚待核对。检索词仅用于帮助查找。',bycas:'本条名称来自原表 CAS 检索，还需核对瓶签。',mix:'这是溶液记录，请核对溶质、溶剂、浓度及产品信息。',conflict:'名称与参考 CAS 指向不同试剂，请先核对实瓶。',ok:''})[g.kind];
@@ -1111,6 +1131,7 @@ function acceptFeed(data,fromLAN=false){
   received=merged;stock=next;inventory.splice(0,inventory.length,...next.groups);
   try{readMine(JSON.parse(localStorage.getItem(storageKey)||'{}'))}catch{}
   rebuild();render();
+  refreshReturn612();
   if(panel.open&&stockView==='hub')hub(returnView,hubSearch);
   if(panel.open&&stockView==='details'){
    const visible=[...body.querySelectorAll('[data-stock="move"]')].map(b=>b.dataset.id);
@@ -1123,6 +1144,7 @@ function acceptFeed(data,fromLAN=false){
  }
 
  available=true;lastContact=Date.now();
+ if(panel.open&&stockView==='returns')review612();
 }
 async function syncStock(show=false){
  if(busy)return busy;
@@ -1335,6 +1357,7 @@ function star612(g){
  return '<button class="star612" data-fav612="'+esc(g.key)+'" aria-pressed="'+on+'" aria-label="'+(on?'移出常用':'加入常用')+' '+esc(g.name)+'">'+starIcon+(on?'已收藏':'常用')+'</button>';
 }
 function saveLists(){
+ cancel612();refreshReturn612();
  try{localStorage.setItem(shelfKey612,JSON.stringify(profiles612));sessionStorage.setItem(active612,String(which612));localStorage.setItem(active612,String(which612))}
  catch{toast('浏览器无法保存，清单仅本页有效')}
  paintKit();
@@ -1382,6 +1405,7 @@ function paintKit(){
 }
 
 function openKit(mode){
+ cancel612();
  mode612=mode612===mode?'':mode;paintKit();
  if(mode612)$('tools612').scrollIntoView({block:'start'});
 }
@@ -1400,6 +1424,7 @@ $('runBatch').onclick=()=>{
  const a=$('batchText').value.split($('comma612').checked?/[\r\n\t、;；,，]+/:/[\r\n\t、;；]+/).map(v=>v.trim()).filter(Boolean);
  if(!a.length||a.some(v=>!qData(v).v||v.length>180))return toast('请检查输入，每项需有有效名称且不超过 180 字');
  asked612=[...new Map(a.map(n=>[n.normalize('NFKC').toLowerCase(),n])).values()];
+ for(const term of asked612)rememberExact612(matchAll(qData(term)));
  paintKit();$('kitSummary').scrollIntoView({block:'start'});
 };
 $('who612').onchange=e=>{which612=Number(e.target.value);saveLists()};
@@ -1430,7 +1455,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const {fav612:key,open612:i,full612:name}=b.dataset;
  if(name)searchFor(name);
- if(i!==undefined)details(shown612[Number(i)]);
+ if(i!==undefined)inspect612(shown612[Number(i)]);
  if(!key)return;
  const p=personal612(),on=p.keys.includes(key),expanded=[...$('kitList').querySelectorAll('details')].map(d=>d.open);
  p.keys=on?p.keys.filter(x=>x!==key):[key,...p.keys];
@@ -1438,6 +1463,133 @@ document.addEventListener('click',e=>{
  toast((on?'已移出':'已加入')+'「'+p.name+'」');saveLists();
  $('kitList').querySelectorAll('details').forEach((d,j)=>d.open=!!expanded[j]);
 });
+
+
+let returnTimer612=0,returnMemory612=new Map(),returnLocal612=true,away612=0;
+const returnKey612=()=>'lab612.return.v1.'+personal612().name;
+function warn612(){
+ returnLocal612=false;
+ $('returnWarn').hidden=false;
+ $('returnWarn').textContent='当前浏览器无法保存提醒，关闭页面后可能丢失。';
+}
+function inbox612(){
+ const k=returnKey612();
+ if(returnLocal612)try{
+ const list=JSON.parse(localStorage.getItem(k)||'[]');
+ if(Array.isArray(list)&&list.every(x=>x&&typeof x.key==='string'&&typeof x.name==='string'&&Number.isFinite(x.time)&&Array.isArray(x.rows)&&x.rows.length&&x.rows.every(r=>allowedID(r.id)&&typeof r.place==='string')))return list;
+ warn612();
+ }catch{warn612()}
+ return returnMemory612.get(k)||[];
+}
+function commitReturn612(list){
+ const key=returnKey612();
+ returnMemory612.set(key,list);
+ if(returnLocal612)try{
+ if(list.length)localStorage.setItem(key,JSON.stringify(list));else localStorage.removeItem(key);
+ }catch{warn612()}
+ refreshReturn612();
+}
+function takeHere612(id,list=inbox612()){
+ const out=list.some(x=>x.out&&x.rows[0].id===id);
+ return '<button class="'+(out?'':'primary')+'" data-take612="'+id+'">'+(out?'待归还 · 已放回':'我已取出')+'</button><small>'+esc(personal612().name)+' · 个人提醒</small>';
+}
+function refreshReturn612(){
+ const list=inbox612(),out=list.filter(x=>x.out).length;
+ $('returnWho').innerHTML=profiles612.map((p,i)=>'<option value="'+i+'">'+esc(p.name)+'</option>').join('');
+ $('returnWho').value=which612;
+ $('review612').textContent=list.length?['归还提醒',out?out+' 待归还':'',list.length>out?(list.length-out)+' 待确认':''].filter(Boolean).join(' · '):'归还提醒';
+ $('review612').classList.toggle('due',!!list.length);
+ body.querySelectorAll('[data-here]').forEach(el=>el.innerHTML=takeHere612(el.dataset.here,list));
+ if(panel.open&&stockView==='returns')review612();
+}
+function snapshot612(r){return {id:r.A,place:locText(r)}}
+function remember612(m){
+ const list=inbox612();
+ if(list.some(x=>x.key===m.g.key))return;
+ list.push({key:m.g.key,name:m.g.name,time:Date.now(),rows:m.ls.map(snapshot612)});
+ commitReturn612(list);
+}
+function inspect612(m){cancel612();remember612(m);details(m)}
+function rememberExact612(ms){
+ const exact=ms.filter(m=>m.level<2);
+ if(exact.length===1&&exact[0].level===0)remember612(exact[0]);
+}
+function cancel612(){clearTimeout(returnTimer612);returnTimer612=0}
+function rememberQuery612(){
+ cancel612();
+ if(!mode612&&qData($('query').value).v)rememberExact612(current);
+}
+function schedule612(){
+ cancel612();
+ if($('query').value.trim())returnTimer612=setTimeout(rememberQuery612,1500);
+}
+function review612(){
+ const list=inbox612().sort((a,b)=>Number(!!b.out)-Number(!!a.out)||b.time-a.time);
+ const checked=new Set([...body.querySelectorAll('.pick612 input:checked')].map(el=>el.value));
+ const scroll=panel.open&&stockView==='returns'?panel.scrollTop:0;
+ stockView='returns';
+ const cards=list.map(x=>{
+ const elapsed=Math.max(0,Math.floor((Date.now()-(x.out||x.time))/60000));
+ const age=elapsed<1?'刚刚':elapsed<60?elapsed+' 分钟前':elapsed<1440?Math.floor(elapsed/60)+' 小时前':Math.floor(elapsed/1440)+' 天前';
+ const rows=x.rows.map(r=>{
+ const it=stock.items.get(r.id);
+ const message=!available?'库存尚未同步，请核实位置。':!it||it.archived?'该登记已不在在用清单，请联系管理员核实。':locText(it.r)!==r.place?'当前登记位置已变更为 '+locText(it.r)+'，请先核实。':'';
+ const choice=!x.out&&x.rows.length>1;
+ return '<label class="pick612">'+(choice?'<input type="checkbox" value="'+r.id+'" '+(checked.has(r.id)?'checked':'')+'>':'')+esc(r.place)+' · '+r.id+(message?'<div class="changed">'+esc(message)+'</div>':'')+'</label>';
+ }).join('');
+ return '<article class="returnCard '+(x.out?'out':'')+'" data-first="'+x.rows[0].id+'" data-at="'+x.time+'" data-out="'+(x.out||0)+'"><strong>'+(x.out?'待归还 · 用完后放回原处':'上次查询后，取出了吗？')+'</strong><h3>'+esc(x.name)+'</h3><small>'+stamp(x.out||x.time)+(x.out?' 标记取出':' 查询')+' · '+age+'</small><small>'+(!x.out&&x.rows.length>1?'若已取出，请勾选对应登记，可多选':'记录时的位置')+'</small>'+rows+
+ '<div class="kitbar">'+(x.out?'<button class="primary" data-answer="done">已放回原处</button><button data-answer="undo">误记，未取出</button>':'<button data-answer="none">未取出</button><button class="primary" data-answer="out">已取出，待归还</button><button data-answer="done">已取出并归还</button>')+'</div></article>';
+ }).join('');
+ modal('归还提醒 · '+personal612().name,'<h2>'+(list.length?'请确认上次查询的试剂':'暂无待确认的试剂')+'</h2><p>明确匹配的查询和点开的试剂会在下次打开时提醒。只在当前浏览器的个人清单中保存，共用浏览器可切换查看。不会修改库存。</p>'+cards+'<button class="outline" id="returnLater">'+(list.length?'稍后提醒':'知道了')+'</button>');
+ $('returnLater').onclick=()=>panel.close();panel.scrollTop=scroll;
+}
+function markTaken612(list,g,rows){
+ const time=Date.now(),next=list.filter(x=>x.out||x.key!==g.key);
+ for(const r of rows)if(!next.some(x=>x.out&&x.rows[0].id===r.id))next.push({key:g.key,name:g.name,rows:[r],time,out:time});
+ commitReturn612(next);
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const {take612:id,answer}=b.dataset;
+ if(!id&&!answer)return;
+ cancel612();
+ const list=inbox612();
+ if(id){
+ const item=stock.items.get(id);
+ if(!item||item.archived)return toast('登记已变更，请重新核实');
+ const out=list.find(x=>x.out&&x.rows[0].id===id);
+ if(out){commitReturn612(list.filter(x=>x!==out));toast('已确认放回')}
+ else{markTaken612(list,item.g,[snapshot612(item.r)]);toast('已加入待归还提醒')}
+ return;
+ }
+ const card=b.closest('.returnCard'),d=card.dataset;
+ const x=list.find(y=>y.rows[0].id===d.first&&y.time===Number(d.at)&&(y.out||0)===Number(d.out));
+ if(!x)return review612();
+ if(answer==='out'){
+ const selected=[...card.querySelectorAll('input:checked')].map(el=>el.value);
+ const rows=x.rows.filter(r=>x.rows.length===1||selected.includes(r.id));
+ if(!rows.length)return toast('请勾选实际取出的登记');
+ markTaken612(list,x,rows);
+ }else{
+ const left=list.filter(y=>y!==x);commitReturn612(left);
+ if(!left.length)panel.close();
+ toast(answer==='done'?'已确认归还':'已确认未取出');
+ }
+});
+$('returnWho').onchange=e=>{which612=Number(e.target.value);saveLists()};
+$('review612').onclick=()=>{if(returnTimer612)rememberQuery612();review612()};
+window.addEventListener('storage',e=>{if(e.key===returnKey612()||e.key===shelfKey612)refreshReturn612()});
+function remindAgain612(){
+ if((!panel.open||stockView==='details')&&inbox612().length)review612();
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){away612=Date.now();if(returnTimer612)rememberQuery612()}
+ else if(away612&&Date.now()-away612>60000)remindAgain612();
+});
+window.addEventListener('pageshow',e=>{if(e.persisted)remindAgain612()});
+refreshReturn612();
+if(!invited)remindAgain612();
+else panel.addEventListener('close',()=>{if(!panel.open)remindAgain612()},{once:true});
 
 rebuild();render();syncStock();initDevice();
 
