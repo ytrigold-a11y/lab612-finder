@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; script-src 'sha256-GLbigmo+txxLF5yBOsrIpMsEz9i6KEsHj8ItRf6el04='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; script-src 'sha256-SliGpWjL4dOtv74BHiAc9XtvbfzfHk1CsYtm8wvxGuU='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -366,6 +366,33 @@ nav button{font-size:12px;gap:3px}
  .deviceCard{padding:11px}
 }
 @media(max-width:359px){#accessBtn:before{display:none}.manageButtons{gap:3px}.manageButtons #accessBtn{font-size:12px}.deviceCard{padding:8px}}
+ 
+#tools612,.kitbar,.kitrow,.kithead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#tools612{margin-top:16px;gap:8px}
+#tools612 button,.kitbar button,.kitbar select,.kitbar label,.star612{border:1px solid #c4deda;background:white;color:var(--dark);border-radius:10px;min-height:40px;padding:6px 12px;font-size:14px;font-weight:600;cursor:pointer}
+#tools612 button[aria-pressed=true],.kitbar .primary{color:white;background:var(--primary);border-color:var(--primary)}
+#tools612 small{font-size:12px;background:#08786b14;border-radius:12px;padding:0 6px}
+#tools612 button[aria-pressed=true] small{background:#ffffff25}
+#kit{background:white;border-radius:16px;border:1px solid var(--line);margin:16px auto;padding:clamp(12px,2vw,24px);overflow-wrap:anywhere}
+#kit h2{font-size:19px;margin:0}
+#kit p,.kitrow small{font-size:13px;color:var(--muted);margin:6px 0 12px}
+#batchText{width:100%;display:block;resize:vertical;border:1px solid #afcfc9;padding:12px;border-radius:10px;font:inherit;font-size:16px;color:inherit;outline-color:var(--primary);margin-bottom:10px}
+.kitbar select{max-width:100%}
+.kithead{justify-content:space-between;background:#f1f7f6;padding:10px 12px;border-radius:9px;margin-top:16px}
+.kithead span{color:var(--dark);font-size:13px}
+.kithead .review{color:#954512}
+.kitrow{padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap}
+.kitrow>button:first-child{flex:1;min-width:0;text-align:left;align-items:flex-start;flex-direction:column;overflow-wrap:anywhere}
+.kitrow small{margin:0}
+.kitrow .locations{flex-wrap:wrap;display:flex;gap:6px}
+.star612{flex-shrink:0;gap:4px;padding:6px 9px}
+.star612[aria-pressed=true]{background:#fff8e7;border-color:#edd9a6;color:#81560c}
+.star612[aria-pressed=true] svg{fill:#edb640}
+#kitSummary{margin-top:16px;font-weight:600;color:var(--dark)}
+#kit details summary{cursor:pointer;padding:10px 0;color:var(--primary)}
+#kit label{display:inline-flex;align-items:center}
+.kitOpen .scope,.kitOpen #results{display:none}
+@media(max-width:530px){#tools612 button{flex:auto;padding:6px;font-size:13px;gap:4px}.kitbar{gap:6px}.kitbar button,.kitbar label{padding:6px 9px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -433,7 +460,18 @@ nav button{font-size:12px;gap:3px}
 <button type="submit" class="primary">查询</button>
 </form>
 <div id="examples"><span>试试别名</span><button>DMF</button><button>烧碱</button><button>三氯甲烷</button><button>LiTFSI</button></div>
+<div id="tools612"><button id="batchBtn" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>批量查询</button><button id="favBtn" aria-pressed="false">我的常用试剂</button></div>
 </div></section>
+<section id="kit" hidden>
+<div class="kithead" style="margin:0 0 12px"><h2 id="kitName"></h2><button class="link" id="leaveKit">返回单项查询</button></div>
+<div id="multi"><p>每行一种，可粘贴 Excel 单列。也支持顿号、分号和制表符。名称中的逗号会保留。</p>
+<label><input type="checkbox" id="comma612"> 也按中英文逗号分隔（名称含逗号时请勿勾选）</label>
+<textarea rows="4" id="batchText" aria-label="多种试剂名称" placeholder="DMF&#10;烧碱&#10;67-64-1"></textarea>
+<div class="kitbar"><button class="primary" id="runBatch">一次查询</button><button id="clearBatch">清空</button><button id="fromFav">填入常用试剂</button></div></div>
+<div id="personal"><div class="kitbar"><select id="who612" aria-label="选择个人清单"></select><button id="new612">新建清单</button><button id="export612">导出</button><button id="import612">导入</button><input id="load612" type="file" hidden accept=".json"></div>
+<p>清单仅保存在此浏览器，共用浏览器的人可以切换查看。换设备或清除网站数据前请先导出。导入会合并到当前清单。</p></div>
+<div role="status" id="kitSummary"></div><div id="kitList"></div>
+</section>
 <div class="manageStrip"><div class="syncText"><span id="syncState" role="status">正在同步…</span><span id="binTotal"></span><button data-stock="sync" aria-label="同步库存" title="同步库存"><svg class="icon" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M3 10a9 9 0 0 1 15-5l3 3m0-6v6h-6M21 14a9 9 0 0 1-15 5l-3-3m0 6v-6h6"/></svg></button></div>
  <div class="manageButtons"><button id="accessBtn" data-stock="access">设备授权</button><button class="outline" data-stock="manager"><svg class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4M7 14h10M7 17h6"/></svg>库存管理</button>
  <button class="primary" data-stock="add"><svg class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>新增试剂</button></div></div>
@@ -622,6 +660,7 @@ function row(m,i,q){
  return '<button class="line" data-entry="'+i+'" aria-haspopup="dialog"><div style="min-width:0"><div class="drugTitle"><span class="drugName">'+esc(g.name)+'</span>'+tag+flag(g)+'</div><div class="en" title="'+esc(info)+'">'+esc(info)+'</div>'+detail+'</div><div class="casCol">'+(cas?'<span class="cas">'+esc(cas)+'</span><span class="castype">'+casType(r,g)+'</span>':'<span class="light">未登记</span>')+'</div><div class="locations">'+areas(m.ls)+'</div><span class="go">'+icon('next')+'</span></button>';
 }
 function render(){
+ paintKit();
  const q=qData($('query').value),all=matchAll(q);
  $('wipe').hidden=!$('query').value;
  showFilters(all);archiveNotice(q);
@@ -674,12 +713,13 @@ function render(){
 function refresh(){limit=20;render()}
 function resetZone(){zone=-1;cut='';refresh()}
 function searchFor(x){
+ mode612='';
  $('query').value=x;resetZone();
  if(window.innerWidth>650){$('query').focus();$('query').setSelectionRange(x.length,x.length)}
  else $('query').blur();
 }
-$('query').oninput=refresh;
-$('search').onsubmit=e=>{e.preventDefault();refresh();$('query').blur();if($('results').getBoundingClientRect().top>window.innerHeight*.60)$('zones').scrollIntoView({block:'start'})};
+$('query').oninput=()=>{mode612='';refresh()};
+$('search').onsubmit=e=>{e.preventDefault();mode612='';refresh();$('query').blur();if($('results').getBoundingClientRect().top>window.innerHeight*.60)$('zones').scrollIntoView({block:'start'})};
 $('zones').onclick=e=>{const b=e.target.closest('button');if(b){zone=+b.dataset.i;cut='';refresh();$('zones').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
 $('examples').onclick=e=>{if(e.target.tagName==='BUTTON')searchFor(e.target.textContent)};
 $('shelf').onchange=e=>{cut=e.target.value;refresh()};
@@ -734,7 +774,7 @@ function details(m,origin=false,defaultName=''){
  const altblock=alias.length?'<div class="block"><h3>'+(g.kind==='ok'?'常用别名与检索词':'辅助检索词')+'</h3><div class="tagset">'+alias.map(a=>'<span class="chip">'+esc(a)+'</span>').join('')+'</div></div>':'';
  const tags=custom.map((a,i)=>'<span class="chip custom">'+esc(a)+'<button data-del="'+i+'" aria-label="删除别名 '+esc(a)+'">'+icon('x')+'</button></span>').join('');
  stockView='details';const back=origin?'<button class="link" id="back" style="margin-bottom:12px">← 返回我的别名</button>':'';
- let html=back+'<h2>'+esc(g.name)+'</h2>'+(g.en?'<p>'+esc(g.en)+'</p>':'')+'<div class="meta">'+flag(g)+'<span>'+casType(r,g)+(cas?'　'+esc(cas):'')+'</span></div>';
+ let html=back+'<div class="smallhead"><h2>'+esc(g.name)+'</h2>'+star612(g)+'</div>'+(g.en?'<p>'+esc(g.en)+'</p>':'')+'<div class="meta">'+flag(g)+'<span>'+casType(r,g)+(cas?'　'+esc(cas):'')+'</span></div>';
  if(tip)html+='<div class="hint warn">'+tip+'</div>';
  html+='<div class="block"><div class="smallhead"><h3>登记位置　'+ls.length+' 条记录</h3><button id="copy" class="link">'+icon('copy')+'复制位置</button></div>'+ls.map(t=>record(t,g)).join('')+'</div>';
  if(ls.length<gcount)html+='<div class="panelActions"><button class="link" id="showAll">查看这一组的全部 '+gcount+' 条登记</button></div>';
@@ -1277,6 +1317,128 @@ function routeStock(e){
 }
 document.addEventListener('click',routeStock);
 panel.addEventListener('close',()=>{stockView='';if(!panel.open)body.replaceChildren()});
+
+const shelfKey612='lab612.personal.v1',active612='lab612.current.v1';
+let mode612='',asked612=[],shown612=[],profiles612=[{name:'我的清单',keys:[]}],which612=0;
+function loadLists(){
+ try{
+ const x=JSON.parse(localStorage.getItem(shelfKey612));
+ if(Array.isArray(x)&&x.length&&x.every(p=>typeof p?.name==='string'&&Array.isArray(p.keys)&&p.keys.every(k=>typeof k==='string')))profiles612=x;
+ const i=Number(sessionStorage.getItem(active612)??localStorage.getItem(active612));if(Number.isInteger(i)&&profiles612[i])which612=i;
+ }catch{}
+}
+loadLists();
+const personal612=()=>profiles612[which612];
+const starIcon='<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"><path d="M12 2l3.1 6.5 7.1 1-5.1 5 1.2 7-6.3-3.4-6.3 3.4 1.2-7-5.1-5 7.1-1z"/></svg>';
+function star612(g){
+ const on=personal612().keys.includes(g.key);
+ return '<button class="star612" data-fav612="'+esc(g.key)+'" aria-pressed="'+on+'" aria-label="'+(on?'移出常用':'加入常用')+' '+esc(g.name)+'">'+starIcon+(on?'已收藏':'常用')+'</button>';
+}
+function saveLists(){
+ try{localStorage.setItem(shelfKey612,JSON.stringify(profiles612));sessionStorage.setItem(active612,String(which612));localStorage.setItem(active612,String(which612))}
+ catch{toast('浏览器无法保存，清单仅本页有效')}
+ paintKit();
+}
+function groups612(){
+ const map=new Map([...stock.items.values()].map(({g})=>[g.key,g]));
+ return personal612().keys.map(key=>map.get(key)||{key,name:'未同步的登记',ls:[]});
+}
+function quick612(m){
+ const g=m.g,i=shown612.push(m)-1;
+ return '<div class="kitrow"><button data-open612="'+i+'" '+(!m.ls.length?'disabled':'')+'><strong>'+esc(g.name)+'</strong>'+(m.ls.length?flag(g)+'<small>'+esc(setOf(m.ls,r=>r.G||r.H).filter(Boolean).join(' · '))+'</small><span class="locations">'+areas(m.ls)+'</span>':'<small>暂无在用登记，请检查同步状态或回收站</small>')+'</button>'+star612(g)+'</div>';
+}
+function paintKit(){
+ const fav=mode612==='fav',multi=mode612==='multi',p=personal612();
+ $('favBtn').innerHTML=starIcon+'我的常用试剂 <small>'+p.keys.length+'</small>';
+ $('favBtn').setAttribute('aria-pressed',fav);$('batchBtn').setAttribute('aria-pressed',multi);
+ $('kit').hidden=!mode612;document.querySelector('main').classList.toggle('kitOpen',!!mode612);
+ if(!mode612)return;
+ $('personal').hidden=!fav;$('multi').hidden=!multi;
+ $('kitName').textContent=fav?'我的常用试剂':'批量查询';
+ shown612=[];
+ let html='',summary='';
+ if(fav){
+ $('who612').innerHTML=profiles612.map((x,i)=>'<option value="'+i+'">'+esc(x.name)+'</option>').join('');
+ $('who612').value=which612;
+ summary=p.keys.length?'共 '+p.keys.length+' 组 · 点击名称查看详情':'打开药品详情或批量查询结果，点 ☆ 常用即可加入。';
+ html=groups612().map(g=>quick612({g,ls:g.ls})).join('');
+ }else if(asked612.length){
+ const totals=[0,0,0,0];
+ for(const name of asked612){
+ const q=qData(name),all=sortSet(matchAll(q),q),level=all[0]?.level??3;
+ totals[level]++;
+ const hits=all.filter(m=>m.level<2),related=all.filter(m=>m.level===2);
+ const label=['有匹配','待核对瓶签','仅相关名称','未查到'][level];
+ html+='<div class="kithead"><b>'+esc(name)+'</b><span class="'+(level?'review':'')+'">'+label+'</span></div>';
+ if(hits.length>1)html+='<p>多组登记，请核对全名、规格和瓶签。</p>';
+ html+=hits.map(quick612).join('');
+ if(binHits(q).length)html+='<p>回收站中有同名或同编号记录。</p>';
+ if(related.length)html+='<details><summary>相关名称 '+related.length+' 组 · 仅部分匹配</summary>'+related.slice(0,5).map(quick612).join('')+(related.length>5?'<button class="link" data-full612="'+esc(name)+'">查看全部相关结果</button>':'')+'</details>';
+ }
+ summary='共 '+asked612.length+' 项 · 匹配 '+totals[0]+' · 待核 '+totals[1]+' · 仅相关 '+totals[2]+' · 未查到 '+totals[3];
+ html='<p>查找全部区域，重复输入已合并。登记不代表实际余量。收藏到「'+esc(p.name)+'」。</p>'+html;
+ }
+ $('kitSummary').textContent=summary;$('kitList').innerHTML=html;
+}
+
+function openKit(mode){
+ mode612=mode612===mode?'':mode;paintKit();
+ if(mode612)$('tools612').scrollIntoView({block:'start'});
+}
+$('batchBtn').onclick=()=>openKit('multi');$('favBtn').onclick=()=>openKit('fav');
+$('leaveKit').onclick=()=>{openKit('');$('query').focus()};
+$('batchText').oninput=()=>{asked612=[];paintKit()};
+$('comma612').onchange=$('batchText').oninput;
+$('clearBatch').onclick=()=>{$('batchText').value='';$('batchText').oninput();$('batchText').focus()};
+$('fromFav').onclick=()=>{
+ const names=groups612().filter(g=>g.ls.length).map(g=>g.name);
+ if(!names.length)return toast('当前清单暂无在用试剂');
+ if($('comma612').checked&&names.some(n=>/[,，]/.test(n)))return toast('常用名称含逗号，请先取消逗号分隔');
+ $('batchText').value=[$('batchText').value,...names].filter(Boolean).join('\n');$('batchText').oninput();
+};
+$('runBatch').onclick=()=>{
+ const a=$('batchText').value.split($('comma612').checked?/[\r\n\t、;；,，]+/:/[\r\n\t、;；]+/).map(v=>v.trim()).filter(Boolean);
+ if(!a.length||a.some(v=>!qData(v).v||v.length>180))return toast('请检查输入，每项需有有效名称且不超过 180 字');
+ asked612=[...new Map(a.map(n=>[n.normalize('NFKC').toLowerCase(),n])).values()];
+ paintKit();$('kitSummary').scrollIntoView({block:'start'});
+};
+$('who612').onchange=e=>{which612=Number(e.target.value);saveLists()};
+$('new612').onclick=()=>{
+ const n=prompt('给个人清单起个名字（本浏览器可见）')?.trim();
+ if(!n)return;
+ if(n.length>30||profiles612.some(p=>p.name===n))return toast('名称已存在或超过 30 字');
+ which612=profiles612.push({name:n,keys:[]})-1;saveLists()
+};
+$('export612').onclick=()=>{
+ const a=document.createElement('a');a.download='612常用试剂.json';
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'612-favorites-v1',keys:personal612().keys})],{type:'application/json'}));
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+$('import612').onclick=()=>$('load612').click();
+$('load612').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ try{
+ if(file.size>1000000)throw Error();
+ const data=JSON.parse(await file.text()),known=new Set([...stock.items.values()].map(i=>i.g.key));
+ if(data?.format!=='612-favorites-v1'||!Array.isArray(data.keys)||!data.keys.every(k=>known.has(k)))throw Error();
+ const p=personal612(),n=p.keys.length;p.keys=[...new Set([...p.keys,...data.keys])];
+ toast('新增 '+(p.keys.length-n)+' 组常用试剂');saveLists()
+ }catch{toast('导入失败，请核对清单文件及库存同步状态')}
+};
+window.addEventListener('storage',e=>{if(e.key===shelfKey612){loadLists();paintKit()}});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const {fav612:key,open612:i,full612:name}=b.dataset;
+ if(name)searchFor(name);
+ if(i!==undefined)details(shown612[Number(i)]);
+ if(!key)return;
+ const p=personal612(),on=p.keys.includes(key),expanded=[...$('kitList').querySelectorAll('details')].map(d=>d.open);
+ p.keys=on?p.keys.filter(x=>x!==key):[key,...p.keys];
+ if(panel.contains(b))b.outerHTML=star612({key,name:body.querySelector('h2').textContent});
+ toast((on?'已移出':'已加入')+'「'+p.name+'」');saveLists();
+ $('kitList').querySelectorAll('details').forEach((d,j)=>d.open=!!expanded[j]);
+});
+
 rebuild();render();syncStock();initDevice();
 
 const narrow=window.matchMedia('(max-width: 530px)');
