@@ -1,0 +1,4 @@
+---
+layout: null
+---
+{"format":"lab612-v1","entries":{{ site.data.stock | jsonify }}}
