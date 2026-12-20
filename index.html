@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-Vtt94CX7h9Am6keN2Txb40jioR2AlIwk6YqaDVZ30sY=' 'sha256-EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-mpcvBxq3PFs99GjO5IOgwtyzoe691g21CgYlNbManLY=' 'sha256-EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -414,6 +414,7 @@ nav button{font-size:12px;gap:3px}
 .infoBar{margin:12px 0;font-size:14px;color:#365b54}.infoBar select{width:auto;max-width:68%;padding:5px 10px;min-height:36px}.infoFields{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));margin:16px 0}.infoFields label{font-size:14px;min-width:0}.infoFields input{margin-top:6px;width:100%}.infoBox{margin:10px 0;padding:12px;border-radius:12px;background:#f1f7f5;overflow-wrap:anywhere}.infoBox p{margin:5px 0}.infoBox button{margin-top:10px}
 .scan{background:#eff8f5;border:1px solid #d3e9e1;border-radius:16px;padding:14px;margin-top:15px}.scan h3{margin:0 0 8px}.scan .fine{margin:6px 0}.scanBtns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.scanBtns button{flex:1;padding:10px 8px;font-size:14px;white-space:nowrap}.scan canvas{max-width:100%;max-height:260px;border-radius:8px;margin:auto}.scan canvas:not([hidden]){display:block}.scan textarea{width:100%;min-height:105px;font-size:16px;resize:vertical;margin:8px 0}.scan summary{cursor:pointer;color:#136252;font-size:14px}.scanMsg{font-size:14px;color:#106153;overflow-wrap:anywhere}.scanPick{display:flex;align-items:center;gap:9px;background:white;border-radius:8px;margin:6px 0;padding:10px;font-size:14px;overflow-wrap:anywhere}.scanPick input{width:18px;height:18px;flex-shrink:0;accent-color:#00786a}.scanPick small{display:block;color:#8b4122}.scanWarn{font-size:14px;color:#963d1b}.scan button[hidden]{display:none}.formGrid input.scanned,.infoFields input.scanned{border-color:#07816b;background:#f1fcf9}
 #reviewNew{padding:12px;background:#eff8f5;border-radius:10px;color:#165749}#reviewNew label{display:flex;flex-direction:row;align-items:center;gap:10px}#checkNew{width:19px;height:19px;flex-shrink:0;accent-color:#00786a}#changeForm{scroll-margin-top:65px}
+#tools612 #methodsBtn{background:#075c55;color:white;border-color:#075c55}#metPreview{max-width:100%;max-height:230px;cursor:zoom-in}#metPreview.large{max-height:none;cursor:zoom-out}#metSteps li{margin:8px 0}.metCard{margin:16px 0;border:1px solid #c7e1dc;padding:14px;border-radius:14px;overflow-wrap:anywhere}.metGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.metGrid label{min-width:0;font-size:13px;color:#415961}.metGrid input{width:100%;padding:8px;margin-top:5px;font-size:16px}.metDose{padding:12px;border-radius:8px;background:#e4f5ef;font-weight:600;color:#095e52}.metLoc{margin-top:10px;font-size:14px}.metHit{border-top:1px solid #deeae8;padding:8px 0}.metHit b{color:#096d60}#methods612{overflow-wrap:anywhere}#methods612 button:disabled{opacity:.5}#methods612 .scanBtns button{min-width:0}
 </style>
 </head>
 <body>
@@ -481,7 +482,7 @@ nav button{font-size:12px;gap:3px}
 <button type="submit" class="primary">查询</button>
 </form>
 <div id="examples"><span>试试别名</span><button>DMF</button><button>烧碱</button><button>三氯甲烷</button><button>LiTFSI</button></div>
-<div id="tools612"><button id="batchBtn" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>批量查询</button><button id="favBtn" aria-pressed="false">我的常用试剂</button></div>
+<div id="tools612"><button id="methodsBtn">论文试剂助手</button><button id="batchBtn" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>批量查询</button><button id="favBtn" aria-pressed="false">我的常用试剂</button></div>
 <div id="returnBar"><label>当前清单 <select id="returnWho" aria-label="切换个人清单"></select></label><button id="review612">归还提醒</button></div><div id="returnWarn" role="status" hidden></div>
 </div></section>
 <section id="kit" hidden>
@@ -1888,4 +1889,148 @@ $('share').onclick=()=>{
    catch {a.focus();a.select();toast('网址已选中，请手动复制')}
  };
 };
+const atomic612={"H":1.008,"He":4.0026,"Li":6.94,"Be":9.0122,"B":10.81,"C":12.011,"N":14.007,"O":15.999,"F":18.998,"Ne":20.18,"Na":22.99,"Mg":24.305,"Al":26.982,"Si":28.085,"P":30.974,"S":32.06,"Cl":35.45,"Ar":39.95,"K":39.098,"Ca":40.078,"Sc":44.956,"Ti":47.867,"V":50.942,"Cr":51.996,"Mn":54.938,"Fe":55.845,"Co":58.933,"Ni":58.693,"Cu":63.546,"Zn":65.38,"Ga":69.723,"Ge":72.63,"As":74.922,"Se":78.971,"Br":79.904,"Kr":83.798,"Rb":85.468,"Sr":87.62,"Y":88.906,"Zr":91.222,"Nb":92.906,"Mo":95.95,"Ru":101.07,"Rh":102.91,"Pd":106.42,"Ag":107.87,"Cd":112.41,"In":114.82,"Sn":118.71,"Sb":121.76,"Te":127.6,"I":126.9,"Xe":131.29,"Cs":132.91,"Ba":137.33,"La":138.91,"Ce":140.12,"Pr":140.91,"Nd":144.24,"Sm":150.36,"Eu":151.96,"Gd":157.25,"Tb":158.93,"Dy":162.5,"Ho":164.93,"Er":167.26,"Tm":168.93,"Yb":173.05,"Lu":174.97,"Hf":178.49,"Ta":180.95,"W":183.84,"Re":186.21,"Os":190.23,"Ir":192.22,"Pt":195.08,"Au":196.97,"Hg":200.59,"Tl":204.38,"Pb":207.2,"Bi":208.98,"Th":232.04,"Pa":231.04,"U":238.03};
+function molar612(input){
+ const s=input.replace(/[₀-₉]/g,c=>String(c.charCodeAt(0)-8320)).replace(/[⋅∙]/g,'·').trim();
+ if(!s||s.length>100||!/^[A-Za-z0-9()·]+$/.test(s)||/^[0-9]/.test(s))return 0;
+ try{
+  const total=s.split('·').reduce((sum,part,idx)=>{
+   let i=0;
+   function num(){const n=part.slice(i).match(/^\d+/)?.[0]||'';if(n.startsWith('0')||n.length>3)throw Error();i+=n.length;return n?+n:1}
+   function group(depth){
+    if(depth>5)throw Error();
+    let m=0;
+    while(i<part.length&&part[i]!==')'){
+     let unit;
+     if(part[i]==='('){i++;unit=group(depth+1);if(part[i++]!==')')throw Error()}
+     else{
+      const el=part.slice(i).match(/^[A-Z][a-z]?/)?.[0];
+      if(!el||!Object.hasOwn(atomic612,el))throw Error();
+      i+=el.length;unit=atomic612[el]
+     }
+     m+=unit*num();
+    }
+    if(!m)throw Error();return m
+   }
+   const coeff=idx?num():1,weight=group(0);
+   if(i!==part.length)throw Error();return sum+coeff*weight
+  },0);return total<1e6?total:0
+ }catch{return 0}
+}
+const methodUnits={'mol':1,'mmol':1e-3,'μmol':1e-6,'nmol':1e-9,'M':1,'mM':1e-3,'μM':1e-6,'mol/L':1,'mmol/L':1e-3,'μmol/L':1e-6};
+function dose612(v){
+ const number=x=>/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,2})?$/.test(x)&&Number(x)>0?Number(x):0;
+ const n=number(v.value),u=v.unit.replace(/µ/g,'μ').replace(/^u(?=mol|M)/,'μ'),fmt=x=>String(+x.toPrecision(6));
+ const conc=/^(M|mM|μM)$|\/L$/.test(u);
+ if(!n)return '待核对原文用量。范围、比例和当量需独立确认。';
+ if(['g','kg','mg','μg','mL','μL','L'].includes(u))return '论文用量 '+v.value+' '+u+(/L$/.test(u)?' · 按体积计，不假定密度。':' · 按原文质量计。');
+ if(!Object.hasOwn(methodUnits,u))return '单位不明确，不能直接换算。';
+ if(conc&&!number(v.volume))return '这是浓度，需要最终溶液体积（mL），不能用加入的溶剂体积代替。';
+ const mol=n*methodUnits[u]*(conc?number(v.volume)/1000:1);
+ const formula=molar612(v.formula),mw=v.mw?number(v.mw):formula;
+ if(!mw)return fmt(mol*1000)+' mmol · 需确认实际称量物的完整化学式或瓶签摩尔质量。';
+ if(v.mw&&formula&&Math.abs(mw-formula)/formula>0.003)return '手填摩尔质量与化学式计算值 '+fmt(formula)+' 不一致，请核对水合状态和单位。';
+ const purity=number(v.purity);
+ if(v.purity&&(!purity||purity>100))return '质量分数需大于 0 且不超过 100%。';
+ const g=mol*mw/(v.purity?purity/100:1);
+ if(!Number.isFinite(g)||g<=0)return '用量超出计算范围。';
+ const mass=g>=1?fmt(g)+' g':g>=0.001?fmt(g*1000)+' mg':fmt(g*1e6)+' μg';
+ return (v.purity?'按实测质量分数折算 ':'理论纯品质量 ')+mass+' ｜ '+fmt(mol)+' mol × '+fmt(mw)+' g/mol'+(v.purity?' ÷ '+fmt(purity/100):'')+' = '+fmt(g)+' g'
+}
+function findMethod612(v){
+ const terms=[...new Set([v.name,v.zh,v.formula].map(x=>x.trim()).filter(Boolean))];
+ const rows=new Map();
+ for(const t of terms){
+  const q=qData(t);
+  if(!q.v)continue;
+  for(const m of matchAll(q)){
+   if(m.level===2&&q.v.length<3)continue;
+   for(const r of m.ls){
+    if(m.via==='补录资料'&&!([r.f?.name,r.f?.en,...(r.f?.alias||'').split(/[;；]/)].some(x=>x&&norm(x)===q.v)))continue;
+    const key=r.A,rank=m.level===0&&m.term&&t===v.formula&&m.term!==v.formula?1:m.level;
+    if(rows.has(key)&&rows.get(key).rank<=rank)continue;
+    rows.set(key,{r,g:m.g,rank,t});
+   }
+  }
+ }
+ if(!terms.length)return '';
+ const a=[...rows.values()].sort((x,y)=>x.rank-y.rank);
+ const line=({r,g,rank,t})=>'<div class="metHit"><b>'+esc(locText(r))+'</b> · '+esc(r.A)+'<br>'+esc(r.f?.name||g.name)+' · '+esc(t)+' '+['匹配','待核','部分匹配'][rank]+(r.G||r.H?' · '+casType(r,g)+' '+esc(r.G||r.H):'')+'</div>';
+ const best=a.filter(x=>x.rank<2),other=a.filter(x=>x.rank===2);
+ return (!available?'<p class="scanWarn">库存未同步，请复核位置。</p>':'')+(best.length?best.map(line).join(''):'未找到精确登记，请换别名或核对实瓶。')+(other.length?'<details><summary>部分匹配 '+other.length+' 条，不能据此代替</summary>'+other.slice(0,25).map(line).join('')+'</details>':'')
+}
+function openMethods612(){
+ stockView='methods';
+ modal('论文试剂助手','<div id="methods612"><h2>Methods 截图</h2><p class="fine">适用于常规材料化学。每次选一张清晰截图，建议先裁去无关信息。结果只留在当前窗口。</p><input type="file" id="metFile" accept="image/*" hidden><canvas id="metPreview" hidden></canvas><div class="scanBtns"><button id="metChoose" class="outline">选择截图</button><button id="metRead" class="primary" disabled>AI 识别</button></div><p class="scanMsg" role="status" id="metMsg">也可直接粘贴截图，或手动添加试剂。</p><div id="metSteps"></div><p class="hint warn">核对原文小数点、单位和瓶签形态。柜层仅供查找。只有纯品或明确质量分数的单一物质适用称量换算，原液、混合物及不确定水合物不可照此取用。</p><div id="metList"></div><div class="scanBtns"><button id="metAdd" class="outline">＋ 手动添加试剂</button><button id="metCopy" class="outline">复制清单</button></div><p class="fine">m = n × M，定容时 n = c × V。摩尔质量按 <a href="https://ciaaw.org/abridged-atomic-weights.htm" target="_blank" rel="noopener noreferrer">CIAAW 2024 原子量</a>估算。数字仅供核算，按原文有效数字和仪器精度复核。</p></div>');
+ const root=$('methods612'),cv=$('metPreview'),file=$('metFile'),read=$('metRead'),out=$('metList'),msg=$('metMsg'),steps=$('metSteps');
+ let seq=0,ctrl;
+ const visible=()=>root.isConnected&&panel.open;
+ const watch=new MutationObserver(()=>{if(!visible()){seq++;ctrl?.abort();cv.width=cv.height=1;file.value='';root.replaceChildren();panel.onpaste=null;watch.disconnect()}});
+ watch.observe(panel,{attributes:true,attributeFilter:['open'],childList:true,subtree:true});
+ const add=(item={})=>{
+  
+  const card=document.createElement('section');card.className='metCard';
+  const labels={name:'原文名 / CAS',zh:'中文检索词',value:'原文数值',unit:'单位（区分大小写）',volume:'最终体积 mL',formula:'完整化学式',mw:'瓶签摩尔质量 g/mol',purity:'实测质量分数 %'};
+  const hints={name:'输入试剂',zh:'可改为别名',value:'如 2.5',unit:'mmol、mM、mg…',volume:'仅浓度换算',formula:'如 CuSO4·5H2O',mw:'可留空按化学式算',purity:'空白只算理论值'};
+  card.innerHTML='<div class="smallhead"><strong>试剂与用量</strong><button class="link">移除</button></div>'+(item.quote?'<p class="fine">原文识别 · '+esc(item.quote)+'</p>':'')+'<div class="metGrid">'+Object.keys(labels).map(k=>'<label>'+labels[k]+'<input class="field" data-k="'+k+'" value="'+esc(item[k]||'')+'" maxlength="130" placeholder="'+hints[k]+'"></label>').join('')+'</div><div class="metDose"></div><div class="metLoc"></div>';
+  out.append(card);card.querySelector('button').onclick=()=>card.remove();
+  const val=()=>Object.fromEntries([...card.querySelectorAll('input')].map(i=>[i.dataset.k,i.value.trim()]));
+  const draw=e=>{
+   if(e?.target.dataset.k==='name'){
+    for(const k of ['zh','formula','mw','purity'])card.querySelector('[data-k='+k+']').value='';
+   }
+   const v=val();
+   card.querySelector('.metDose').textContent=dose612(v);
+   if(!e||['name','zh','formula'].includes(e.target.dataset.k))card.querySelector('.metLoc').innerHTML=findMethod612(v)
+  };
+  card.oninput=draw;draw()
+ };
+ $('metAdd').onclick=()=>{add();out.lastElementChild.querySelector('input').focus()};
+ $('metChoose').onclick=()=>file.click();
+ async function loadImage(f){
+  if(!f)return;
+  if((out.children.length||steps.textContent)&&!confirm('选择新图将清空当前分析和手填试剂。继续吗？'))return;
+  const token=++seq;ctrl?.abort();read.disabled=true;cv.hidden=true;
+  try{
+   if(f.size>24000000||!/^image\/(png|jpeg|webp|bmp|heic|heif)$/i.test(f.type))throw Error();
+   const img=await createImageBitmap(f);if(token!==seq){img.close();return}
+   const scale=Math.min(1,1900/Math.max(img.width,img.height));cv.width=img.width*scale;cv.height=img.height*scale;
+   const ctx=cv.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(img,0,0,cv.width,cv.height);img.close();
+   steps.replaceChildren();out.replaceChildren();cv.hidden=false;read.disabled=false;msg.textContent='截图已就绪，尚未上传。点击图片可放大核对。'
+  }catch{msg.textContent='请选择 24 MB 以内的 PNG 或 JPG 截图。'}
+ }
+ file.onchange=()=>{loadImage(file.files[0]);file.value=''};
+ panel.onpaste=e=>{if(visible()&&e.clipboardData.files[0]){e.preventDefault();loadImage(e.clipboardData.files[0])}};
+ cv.onclick=()=>cv.classList.toggle('large');
+ read.onclick=async()=>{
+  if(!device||verified==='viewer'||!live){msg.textContent='请先在首页「设备授权」中刷新权限，或手动添加试剂。';return}
+  if(!confirm('确认有权将当前截图发给 Cloudflare AI 识别？不发送库存。成功后会替换当前分析。'))return;
+  const token=++seq;read.disabled=true;msg.textContent='正在提取试剂、用量和论文步骤…';
+  ctrl=new AbortController();const request=ctrl,signal=request.signal,timeout=setTimeout(()=>request.abort(),65000);
+  try{
+   const image=cv.toDataURL('image/jpeg',.90).split(',')[1];
+   if(image.length>1750000)throw Error('截图过大，请裁剪后重试。');
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',utf8.encode(image))),b=>b.toString(16).padStart(2,'0')).join('');
+   const body=JSON.stringify({aud:'lab612-cloud-v1',op:'role',at:Date.now()+skew,revision,data:{use:'methods612',hash}});
+   const sig=bytes64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},device.key,utf8.encode(body)));
+   const res=await fetch('https://lab612-label-reader.pages.dev/methods',{method:'POST',body:JSON.stringify({image,proof:{body,sig,pub:device.pub}}),headers:{'Content-Type':'text/plain;charset=UTF-8'},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal});
+   const data=await res.json();
+   if(token!==seq)return;
+   if(!res.ok)throw Error(res.status===403?'请刷新设备权限。':res.status===429?'请求频繁，请稍后再试。':'AI 暂不可用，可手动添加试剂。');
+   if(!data.items?.length)throw Error('未识别到常规材料化学试剂，请换清晰截图或手填。');
+   steps.innerHTML=data.steps.length?'<h3>论文操作顺序 · AI 摘要</h3><ol>'+data.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><p class="fine">只作阅读辅助，逐项对照原文。缺少的条件须查阅补充材料、产品 SDS 和本实验室规程。</p>':'';
+   out.replaceChildren();data.items.forEach(add);msg.textContent='识别到 '+data.items.length+' 项（每图最多 20 项）。请核对遗漏及单位，修改后自动重算。'
+  }catch(e){if(seq===token)msg.textContent=e.name==='Error'?e.message:'连接超时，可手动添加试剂。'}
+  finally{clearTimeout(timeout);if(seq===token)read.disabled=false}
+ };
+ $('metCopy').onclick=async()=>{
+  const rows=[...out.children].map(el=>[...el.querySelectorAll('input')].filter(i=>i.value).map(i=>i.parentNode.textContent+' '+i.value).join(' · ')+'\n'+el.querySelector('.metDose').textContent+'\n'+el.querySelector('.metLoc').innerText);
+  if(!rows.length){msg.textContent='请先识别或添加试剂。';return}
+  const text='论文备料草稿 · 核对实瓶及原文后使用\n'+steps.innerText+'\n'+rows.join('\n\n');
+  try{await navigator.clipboard.writeText(text);$('metCopy').textContent='已复制'}catch{prompt('请手动复制',text)}
+ }
+}
+$('methodsBtn').onclick=()=>{openMethods612();if(!available)syncStock()};
+
+
 </script></body></html>
