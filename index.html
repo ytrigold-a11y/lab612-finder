@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-anXKuHpWxOCGlXJqPFjb2gzdJJENBqVBog8nqFDhA40=' 'sha256-EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-/oag5ut7NXq8+scnPBUFxgEgl3GuH6cghBBcQgYvBiE=' 'sha256-EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -1958,7 +1958,7 @@ function findMethod612(v){
 }
 function openMethods612(){
  stockView='methods';
- modal('论文试剂助手','<div id="methods612"><h2>Methods 截图</h2><p class="fine">适用于常规材料化学。每次选一张清晰截图，建议先裁去无关信息。结果只留在当前窗口。</p><input type="file" id="metFile" accept="image/*" hidden><canvas id="metPreview" hidden></canvas><div class="scanBtns"><button id="metChoose" class="outline">选择截图</button><button id="metRead" class="primary" disabled>AI 识别</button></div><p class="scanMsg" role="status" id="metMsg">也可直接粘贴截图，或手动添加试剂。</p><div id="metSteps"></div><p class="fine">按在用登记查找，称量前核对原文和瓶签。</p><div id="metList"></div><div class="scanBtns"><button id="metAdd" class="outline">＋ 手动添加试剂</button><button id="metCopy" class="outline">复制清单</button></div><details><summary>换算依据</summary><p class="fine">m = n × M，定容时 n = c × V。摩尔质量按 <a href="https://ciaaw.org/abridged-atomic-weights.htm" target="_blank" rel="noopener noreferrer">CIAAW 2024 原子量</a>估算。数字仅供核算，按原文有效数字和仪器精度复核。</p></details></div>');
+ modal('论文试剂助手','<div id="methods612"><h2>Methods 截图</h2><p class="fine">适用于常规材料化学。每次选一张清晰截图，建议先裁去无关信息。结果只留在当前窗口。</p><input type="file" id="metFile" accept="image/*" hidden><canvas id="metPreview" hidden></canvas><div class="scanBtns"><button id="metChoose" class="outline">选择截图</button><button id="metRead" class="primary" disabled>AI 识别</button></div><p class="scanMsg" role="status" id="metMsg">也可直接粘贴截图，或手动添加试剂。</p><p class="fine">按在用登记查找，称量前核对原文和瓶签。</p><div id="metList"></div><section id="metSteps"></section><div class="scanBtns"><button id="metAdd" class="outline">＋ 手动添加试剂</button><button id="metCopy" class="outline">复制清单</button></div><details><summary>换算依据</summary><p class="fine">m = n × M，定容时 n = c × V。摩尔质量按 <a href="https://ciaaw.org/abridged-atomic-weights.htm" target="_blank" rel="noopener noreferrer">CIAAW 2024 原子量</a>估算。数字仅供核算，按原文有效数字和仪器精度复核。</p></details></div>');
  const root=$('methods612'),cv=$('metPreview'),file=$('metFile'),read=$('metRead'),out=$('metList'),msg=$('metMsg'),steps=$('metSteps');
  let seq=0,ctrl;
  const visible=()=>root.isConnected&&panel.open;
@@ -2004,7 +2004,7 @@ function openMethods612(){
    const img=await createImageBitmap(f);if(token!==seq){img.close();return}
    const scale=Math.min(1,1900/Math.max(img.width,img.height));cv.width=img.width*scale;cv.height=img.height*scale;
    const ctx=cv.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(img,0,0,cv.width,cv.height);img.close();
-   steps.replaceChildren();out.replaceChildren();cv.hidden=false;read.disabled=false;msg.textContent='截图已就绪，尚未上传。点击图片可放大核对。'
+   $('metCopy').textContent='复制清单';steps.replaceChildren();out.replaceChildren();cv.hidden=false;read.disabled=false;msg.textContent='截图已就绪，尚未上传。点击图片可放大核对。'
   }catch{msg.textContent='请选择 24 MB 以内的 PNG 或 JPG 截图。'}
  }
  file.onchange=()=>{loadImage(file.files[0]);file.value=''};
@@ -2027,6 +2027,13 @@ function openMethods612(){
    if(!res.ok)throw Error(res.status===403?'请刷新设备权限。':res.status===429?'请求频繁，请稍后再试。':'AI 暂不可用，可手动添加试剂。');
    if(!data.items?.length)throw Error('未识别到常规材料化学试剂，请换清晰截图或手填。');
    steps.replaceChildren();
+   const summary=(Array.isArray(data.steps)?data.steps:[]).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().replace(/^\d+[.、)]\s*/,''));
+   if(summary.length){
+    steps.innerHTML='<h3>实验步骤简述</h3><ol></ol><p class="fine">AI 根据截图整理，请对照原文。修改清单不会改变原文步骤。</p>';
+    const list=steps.querySelector('ol');
+    for(const text of summary){const li=document.createElement('li');li.textContent=text;list.append(li)}
+   }else steps.textContent='截图中未识别到操作步骤。';
+   $('metCopy').textContent='复制清单和步骤';
    out.replaceChildren();data.items.forEach(add);msg.textContent='识别到 '+data.items.length+' 项 · 暂无表示未找到匹配登记'
   }catch(e){if(seq===token)msg.textContent=e.name==='Error'?e.message:'连接超时，可手动添加试剂。'}
   finally{clearTimeout(timeout);if(seq===token)read.disabled=false}
@@ -2034,8 +2041,9 @@ function openMethods612(){
  $('metCopy').onclick=async()=>{
   const rows=[...out.children].map(el=>['.metName','.metLoc','.metDose'].map(k=>el.querySelector(k).textContent).filter(Boolean).join(' ｜ '));
   if(!rows.length){msg.textContent='请先识别或添加试剂。';return}
-  const text='论文备料草稿 · 核对实瓶及原文后使用\n'+rows.join('\n');
-  try{await navigator.clipboard.writeText(text);$('metCopy').textContent='已复制'}catch{prompt('请手动复制',text)}
+  const lines=[...steps.querySelectorAll('li')].map((li,i)=>(i+1)+'. '+li.textContent);
+  const text='论文备料草稿 · 核对实瓶及原文后使用\n'+rows.join('\n')+(lines.length?'\n\n实验步骤简述（基于原截图）\n'+lines.join('\n'):'');
+  try{await navigator.clipboard.writeText(text);if(visible())msg.textContent='已复制'+(lines.length?'清单和步骤':'清单')}catch{prompt('请手动复制',text)}
  }
 }
 $('methodsBtn').onclick=()=>{openMethods612();if(!available)syncStock()};
