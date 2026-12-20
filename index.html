@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-1xzUJcGVe5Rc7luVMB5r7jRgd+rJajU0CGJQVMWNeZ4=' 'sha256-EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-TV9JAJElSPcs/QRv9N3byvdKlQnlWzkdx2xtBNr3hGc=' 'sha256-EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -415,6 +415,7 @@ nav button{font-size:12px;gap:3px}
 .scan{background:#eff8f5;border:1px solid #d3e9e1;border-radius:16px;padding:14px;margin-top:15px}.scan h3{margin:0 0 8px}.scan .fine{margin:6px 0}.scanBtns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.scanBtns button{flex:1;padding:10px 8px;font-size:14px;white-space:nowrap}.scan canvas{max-width:100%;max-height:260px;border-radius:8px;margin:auto}.scan canvas:not([hidden]){display:block}.scan textarea{width:100%;min-height:105px;font-size:16px;resize:vertical;margin:8px 0}.scan summary{cursor:pointer;color:#136252;font-size:14px}.scanMsg{font-size:14px;color:#106153;overflow-wrap:anywhere}.scanPick{display:flex;align-items:center;gap:9px;background:white;border-radius:8px;margin:6px 0;padding:10px;font-size:14px;overflow-wrap:anywhere}.scanPick input{width:18px;height:18px;flex-shrink:0;accent-color:#00786a}.scanPick small{display:block;color:#8b4122}.scanWarn{font-size:14px;color:#963d1b}.scan button[hidden]{display:none}.formGrid input.scanned,.infoFields input.scanned{border-color:#07816b;background:#f1fcf9}
 #reviewNew{padding:12px;background:#eff8f5;border-radius:10px;color:#165749}#reviewNew label{display:flex;flex-direction:row;align-items:center;gap:10px}#checkNew{width:19px;height:19px;flex-shrink:0;accent-color:#00786a}#changeForm{scroll-margin-top:65px}
 #tools612 #methodsBtn{background:#075c55;color:white;border-color:#075c55}#metPreview{max-width:100%;max-height:230px;cursor:zoom-in}#metPreview.large{max-height:none;cursor:zoom-out}#metSteps li{margin:8px 0}.metCard{margin:16px 0;border:1px solid #c7e1dc;padding:14px;border-radius:14px;overflow-wrap:anywhere}.metGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.metGrid label{min-width:0;font-size:13px;color:#415961}.metGrid input{width:100%;padding:8px;margin-top:5px;font-size:16px}.metDose{padding:12px;border-radius:8px;background:#e4f5ef;font-weight:600;color:#095e52}.metLoc{margin-top:10px;font-size:14px}.metHit{border-top:1px solid #deeae8;padding:8px 0}.metHit b{color:#096d60}#methods612{overflow-wrap:anywhere}#methods612 button:disabled{opacity:.5}#methods612 .scanBtns button{min-width:0}
+#orderBox .record{overflow-wrap:anywhere}#orderBox .smallhead{gap:10px}#orderBox button{flex-shrink:0}#orderBox .smallhead input{flex:1;min-width:0}#orderBox .stockTabs{flex-wrap:wrap;display:flex}#orderBox details{font-size:14px;margin-top:8px}#wantMsg{margin:12px 0}#wantOverride{color:#914521;font-size:14px}#wantAgain{width:17px;height:17px}#orderBox[inert]{opacity:.7}.empty button{margin:6px}.methodWant{margin-top:10px}#orderBox .stockActions{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -482,7 +483,7 @@ nav button{font-size:12px;gap:3px}
 <button type="submit" class="primary">查询</button>
 </form>
 <div id="examples"><span>试试别名</span><button>DMF</button><button>烧碱</button><button>三氯甲烷</button><button>LiTFSI</button></div>
-<div id="tools612"><button id="methodsBtn">论文试剂助手</button><button id="batchBtn" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>批量查询</button><button id="favBtn" aria-pressed="false">我的常用试剂</button></div>
+<div id="tools612"><button data-stock="orders">缺药与采购</button><button id="methodsBtn">论文试剂助手</button><button id="batchBtn" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>批量查询</button><button id="favBtn" aria-pressed="false">我的常用试剂</button></div>
 <div id="returnBar"><label>当前清单 <select id="returnWho" aria-label="切换个人清单"></select></label><button id="review612">归还提醒</button></div><div id="returnWarn" role="status" hidden></div>
 </div></section>
 <section id="kit" hidden>
@@ -734,7 +735,7 @@ function render(){
   const filtered=all.length>0;
   const h=$('infoFilter').value?'当前资料筛选下没有匹配登记':filtered?'当前区域或层号没有匹配记录':binHits(q).length?'没有匹配的在用登记':'未查到相关登记';
   const p=$('infoFilter').value?'切换至「全部登记」再查，避免漏掉其他库存。':filtered?'全部区域共查到 '+count(all)+' 条相关登记，可清除位置筛选后查看。':'本次检索未匹配到在用记录。可以试试其他别名、中英文名称或 CAS 号，实际库存请现场确认。';
-  html='<div class="empty">'+icon('none')+'<h3>'+h+'</h3><p>'+p+'</p><button class="outline" data-act="'+(filtered?'resetZone':'reset')+'">'+(filtered?'查看全部区域':'清空查询')+'</button></div>';
+  html='<div class="empty">'+icon('none')+'<h3>'+h+'</h3><p>'+p+'</p><button class="outline" data-act="'+(filtered?'resetZone':'reset')+'">'+(filtered?'查看全部区域':'清空查询')+'</button>'+(q.raw&&!filtered&&!$('infoFilter').value?cmd('want','提交采购需求','','outline'):'')+'</div>';
  }else{
   let start=0;
   for(const lev of [0,1,2]){
@@ -1007,6 +1008,7 @@ function keyStore(action='get',value=null){
 }
 async function shortCode(pub){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',binary64(pub))).slice(0,12),v=>v.toString(16).padStart(2,'0')).join('')}
 const feedback={
+ purchase:'请检查名称、规格和需求量，不要填写联系方式。',purchaseChanged:'此需求已更新，请刷新采购清单后核对。',purchaseDuplicate:'已有相同需求，请刷新后核对。',purchaseRole:'仅管理员可修改此进度。',
  time:'设备时间异常，请重新连接。',denied:'这台设备没有写入权限，或权限已被撤销。请联系管理员。',signature:'无法验证设备签名，请检查授权文件。',change:'登记未通过校验，请检查瓶签内容、编号和位置。',device:'请核对设备码和备注。',conflict:'该编号已有变更，请同步后按最新登记重新操作。','device-change':'设备权限已改变，请刷新成员列表后核对。',unknown:'尚未确认 GitHub 收到变更，请先同步并检查变更记录。',server:'库存后台暂时不可用，请稍后重试。'
 };
 async function sendLab(op,data={},who=device,retry=true){
@@ -1021,7 +1023,7 @@ async function sendLab(op,data={},who=device,retry=true){
   if(!res||(!response.ok&&!res.error)||!Number.isSafeInteger(res.now))throw Error();
  }catch{
   live=false;updateStatus();
-  throw Error(op==='save'?'暂时无法确认是否保存。请同步并查看变更记录后再操作。':'暂时连不上库存后台，请检查网络后重试。');
+  throw Error(op==='purchase'?'无法确认结果，请刷新采购清单核对。':op==='save'?'暂时无法确认是否保存。请同步并查看变更记录后再操作。':'暂时连不上库存后台，请检查网络后重试。');
  }finally{clearTimeout(tid)}
  if(Number.isSafeInteger(res.now))skew=res.now-Date.now();
  if(res.error==='time'&&retry)return sendLab(op,data,who,false);
@@ -1207,7 +1209,7 @@ async function syncStock(show=false){
  })();
  updateStatus();try{return await busy}finally{busy=null;updateStatus()}
 }
-async function directSave(d,btn,err){
+async function directSave(d,btn,err,order=null){
  if(saving)return;
  saving=true;
  const form=btn.form,old=btn.textContent;err('');
@@ -1219,7 +1221,7 @@ async function directSave(d,btn,err){
   const merge=x=>info?{catalog:{...received.entries.catalog,updates:[...(received.entries.catalog.updates||[]),x]}}:{catalog:received.entries.catalog,[stockKey(x.id,x.v)]:x};
   if((head?.v||0)+1!==d.v||(head?.nonce||'')!==d.previous)throw Error('该编号已有变更，请重新选择最新登记。');
   try{assemble({...received,entries:{...received.entries,...merge(d)}})}catch{throw Error('请核对名称、编号和位置。')}
-  const out=await sendLab('save',d);
+  const out=order?await sendLab('purchase',{id:order.id,version:order.version,phase:'stocked',nonce:randCode(),stock:d}):await sendLab('save',d);
   if(out.saved?.nonce!==d.nonce||out.saved.id!==d.id||out.saved.v!==d.v)throw Error('无法确认保存结果，请重新同步。');
   if(!info||(stock.items.get(d.id)?.info?.v||0)<d.v)acceptFeed({format:'lab612-v1',entries:merge(out.saved)},true);
   live=true;updateStatus();
@@ -1255,11 +1257,11 @@ function archiveNotice(q){
 }
 const cmd=(name,text,id='',cls='link')=>'<button type="button" class="'+cls+'" data-stock="'+name+'" data-id="'+esc(id)+'">'+text+'</button>';
 function actions(r){
- return '<div class="stockActions">'+cmd('move','移动',r.A,'mini')+cmd('use','耗尽移除',r.A,'mini danger')+(r.web?cmd('remove','撤销登记',r.A,'mini'):'')+'</div>';
+ return '<div class="stockActions">'+cmd('want','申请采购',r.A,'mini')+cmd('move','移动',r.A,'mini')+cmd('use','耗尽移除',r.A,'mini danger')+(r.web?cmd('remove','撤销登记',r.A,'mini'):'')+'</div>';
 }
 function stockRow(item){
  const {g,r,archived,latest}=item;
- return '<div class="record"><div class="smallhead"><b>'+esc(g.name)+'</b><span class="recordId">'+r.A+'</span></div><div class="meta">'+loc(r)+(archived?'<span class="flag">'+archiveText(archived)+'</span>':'')+flag(g,[r])+status612([r])+'</div><div class="source">'+esc([r.f?.name,r.G||r.H,r.f?.spec??r.spec,r.web?'网站新增':r.P+' · '+r.Q,latest?stamp(latest.time):''].filter(Boolean).join('　·　'))+'</div>'+(archived?'':cmd('info','补充 / 编辑资料',r.A))+(archived?'<div class="stockActions">'+cmd('restore','恢复登记',r.A,'mini')+'</div>':actions(r))+'</div>';
+ return '<div class="record"><div class="smallhead"><b>'+esc(g.name)+'</b><span class="recordId">'+r.A+'</span></div><div class="meta">'+loc(r)+(archived?'<span class="flag">'+archiveText(archived)+'</span>':'')+flag(g,[r])+status612([r])+'</div><div class="source">'+esc([r.f?.name,r.G||r.H,r.f?.spec??r.spec,r.web?'网站新增':r.P+' · '+r.Q,latest?stamp(latest.time):''].filter(Boolean).join('　·　'))+'</div>'+(archived?'':cmd('info','补充 / 编辑资料',r.A))+(archived?'<div class="stockActions">'+cmd('want','申请采购',r.A,'mini')+cmd('restore','恢复登记',r.A,'mini')+'</div>':actions(r))+'</div>';
 }
 function historyRow(e){
  if(e.op==='info')return '<div class="record"><b>'+esc(stock.items.get(e.id).g.name)+' · '+esc(e.id)+'</b><p>资料更新 · '+stamp(e.time)+'</p>'+infoList(e.fields)+cmd('view','查看登记',e.id)+'</div>';
@@ -1297,7 +1299,7 @@ function opts(values,chosen,placeholder){
  return '<option value="">'+placeholder+'</option>'+values.map(v=>'<option'+(v===chosen?' selected':'')+'>'+esc(v)+'</option>').join('');
 }
 const field=(title,name,value,n,placeholder,required=false,wide=false)=>'<label'+(wide?' class="wide"':'')+'>'+title+'<input class="field" id="'+name+'" autocomplete="off" maxlength="'+n+'" value="'+esc(value)+'" placeholder="'+esc(placeholder)+'"'+(required?' required':'')+'></label>';
-function editForm(op,id='',undo=false,previous=null){
+function editForm(op,id='',undo=false,previous=null,order=null){
  const item=stock.items.get(id),fresh=op==='add',withPos=fresh||op==='move'||op==='restore';
  const from=(!fresh&&item)?spot(item.r):null;
  if(!fresh&&(!item||!!item.archived!==(op==='restore'))){toast('该登记状态已变，请重新选择');return}
@@ -1308,7 +1310,7 @@ function editForm(op,id='',undo=false,previous=null){
  const init=exactLoc||[from?.[0]||'', ''];
  const values=previous||{name:item?.g.name||'',en:item?.g.en||'',aliases:item?.g.alts?.slice(0,32)||[]};
  const title=undo?'移回原位':actionText[op];
- let html=cmd('backHub','← 库存管理')+'<div class="maintitle"><h2>'+title+'</h2><span class="recordId">'+recordId+'</span></div>';
+ let html=(order?cmd('orders','← 采购清单')+'<p class="hint">为「'+esc(order.name)+'」入库。请按实瓶填写规格和实际数量，库存资料将公开，采购备注保持私密。</p>':cmd('backHub','← 库存管理'))+'<div class="maintitle"><h2>'+title+'</h2><span class="recordId">'+recordId+'</span></div>';
  if(!fresh)html+='<div class="stockFrom"><b>'+esc(item.g.name)+'</b><div class="meta">'+(item.archived?'移出前':'当前位置')+loc(item.r)+'</div><div class="source">'+esc(item.r.N)+(item.r.spec?'　·　'+esc(item.r.spec):'')+'</div></div>';
  if(fresh&&item)html+='<div class="hint">已带入名称和公共检索词。请核实新瓶标签，CAS 和规格需按实填写。</div>';
  if(op==='use')html+='<div class="hint warn">确认这条登记对应的试剂已经耗尽。保存后该编号会移到“已移出”，仍可恢复，不影响其他同名登记。</div>';
@@ -1318,7 +1320,7 @@ function editForm(op,id='',undo=false,previous=null){
  if(fresh)html+=field('瓶签名称 *','chemName',values.name,160,'按瓶签填写中文名或英文名',true,true)+field('英文名','chemEn',values.en,160,'选填')+field('瓶签 CAS 号','chemCas',values.cas||'',14,'选填，例如 68-12-2')+field('公共别名或简称','chemAlias',values.aliases.join('；'),1800,'多个别名用分号隔开',false,true)+field('包装规格','chemSpec',values.spec||'',80,'选填，例如 500 mL / 瓶',false,true)+bottleKeys.map(k=>field(fields612[k],'new_'+k,values.bottle?.[k]||'',160,k==='qty'?'手填实际余量，例如 2 瓶':'选填')).join('')+'<div class="wide" id="sameName" hidden></div>';
  if(withPos)html+='<label>'+(fresh?'存放区域':op==='restore'?'恢复到':'移至区域')+' *<select class="field" id="targetPlace" required>'+opts(places,init[0],'请选择区域')+'</select></label><label><span id="targetTitle">层号或分组 *</span><select id="targetPart" class="field" required></select></label>';
  if(fresh)html+='<div class="wide" id="reviewNew" hidden><label><input id="checkNew" type="checkbox"> 我已对照实瓶核对自动填入的字段及位置</label></div>';
- html+='</div><p class="fine">'+(withPos?'请按现场实际位置登记。此处不判断试剂能否同柜。':'')+'正式变更会公开，请勿填入人员姓名或其他私密信息。</p><div id="changeError" role="alert"></div><div class="panelActions">'+cmd('cancelEdit','取消','','outline')+'<button class="primary" type="submit">'+(op==='use'?'确认耗尽并保存':op==='remove'?'确认撤销并保存':'保存')+'</button></div></form>';
+ html+='</div><p class="fine">'+(withPos?'请按现场实际位置登记。此处不判断试剂能否同柜。':'')+'正式变更会公开，请勿填入人员姓名或其他私密信息。</p><div id="changeError" role="alert"></div><div class="panelActions">'+cmd(order?'orders':'cancelEdit','取消','','outline')+'<button class="primary" type="submit">'+(op==='use'?'确认耗尽并保存':op==='remove'?'确认撤销并保存':'保存')+'</button></div></form>';
  modal('库存管理',html);stockView='edit';
  if(withPos){
   const fillPlaces=part=>{
@@ -1365,7 +1367,8 @@ function editForm(op,id='',undo=false,previous=null){
    if([d.name,d.en,d.spec,...d.aliases].some(v=>/(?:github_pat_|gh[pousr]_)[a-zA-Z0-9_]{10,}|[\w.+-]+@[\w.-]+\.\w+/.test(v)))return err('请勿填写凭据或个人联系方式。');
   }
   const btn=e.submitter||$('changeForm').querySelector('button[type=submit]');
-  directSave(d,btn,err);
+  if(order&&!confirm('确认「'+d.name+'」是本次到货试剂？将新增一条公开库存，并完成「'+order.name+'」的采购需求。'))return;
+  directSave(d,btn,err,order);
  };
 }
 function showItem(item){
@@ -1615,10 +1618,97 @@ function editInfo(it){
   directSave({id:r.A,op:'info',v:(info?.v||0)+1,previous:info?.nonce||'',nonce:randCode(),time:new Date().toISOString(),stockV:it.v,from:spot(r),fields},e.target.querySelector('[type=submit]'),err)
  }
 }
+const orderLabels={need:'待采购',ordered:'已下单',arrived:'已到货',stocked:'已入库',cancel:'已取消'};
+function orderDraft(r,g){
+ return {name:r.f?.name||g.name,spec:[r.f?.brand,r.f?.sku,r.f?.spec??r.spec].filter(Boolean).join(' · ').slice(0,140)}
+}
+async function purchases(draft=null){
+ if(!device||verified==='viewer'||!live)return authPanel('请先完成设备授权或刷新权限，再进入采购清单。');
+ stockView='purchase';
+ modal('缺药与采购','<div id="orderBox"><div class="smallhead"><h2>采购清单</h2><button class="primary" id="wantNew">＋ 提需求</button></div><p class="fine">仅授权成员可见。由管理员记录采购进度，网页不会代为下单或付款。</p><div id="wantForm"></div><div role="status" id="wantMsg">正在同步…</div><div class="smallhead"><input id="wantQuery" class="field" type="search" placeholder="搜索名称、规格或备注" aria-label="搜索采购清单"><button class="link" id="wantRefresh">刷新</button></div><div id="wantTabs" class="stockTabs"></div><div id="wantList"></div></div>');
+ const box=$('orderBox'),msg=$('wantMsg'),list=$('wantList'),tabs=$('wantTabs'),area=$('wantForm'),query=$('wantQuery');
+ let orders=[],filter='active',locked=false,ready=false;
+ const active=()=>box.isConnected&&panel.open;
+ const admin=verified==='admin';
+ const open=o=>!['stocked','cancel'].includes(o.phase);
+ const btn=(o,k,label)=>'<button class="mini" data-buy="'+k+'" data-order="'+o.id+'">'+label+'</button>';
+ function draw(){
+  const groups=[['active','进行中',open],...Object.entries(orderLabels).map(([k,label])=>[k,label,o=>o.phase===k]),['mine','本设备',o=>o.mine]];
+  tabs.innerHTML=groups.map(([k,label,match])=>'<button data-group="'+k+'" aria-pressed="'+(filter===k)+'">'+label+' '+orders.filter(match).length+'</button>').join('');
+  const q=query.value.toLowerCase().trim(),match=groups.find(t=>t[0]===filter)[2];
+  const visible=orders.filter(o=>match(o)&&[o.name,o.spec,o.note,o.requester,o.item].some(x=>x&&x.toLowerCase().includes(q)));
+  list.innerHTML=visible.map(o=>{
+   const ops=[];
+   if(admin){
+    if(o.phase==='need')ops.push(btn(o,'ordered','标记已下单'));
+    if(o.phase==='ordered')ops.push(btn(o,'arrived','标记已到货'),btn(o,'need','退回待采购'));
+    if(o.phase==='arrived')ops.push(btn(o,'stocked','拍照 / 手动入库'),btn(o,'ordered','退回已下单'))
+   }
+   if((admin&&['need','ordered'].includes(o.phase))||(o.mine&&o.phase==='need'))ops.push(btn(o,'cancel','取消需求'));
+   if(o.phase==='stocked')ops.push(btn(o,'lookup','查看入库登记'));
+   return '<article class="record"><div class="smallhead"><strong>'+esc(o.name)+'</strong><span class="'+(o.phase==='need'?'flag':'alias')+'">'+orderLabels[o.phase]+'</span></div><p>需求量　<b>'+esc(o.qty)+'</b></p>'+(o.spec?'<p>'+esc(o.spec)+'</p>':'')+(o.note?'<p>备注　'+esc(o.note)+'</p>':'')+'<div class="source">'+(o.requester?esc(o.requester)+' · ':o.mine?'本设备 · ':'')+stamp(o.created)+(o.item?' · '+esc(o.item):'')+'</div><div class="stockActions">'+ops.join('')+'</div><details><summary>进度记录</summary>'+o.history.map(h=>'<p class="fine">'+orderLabels[h.phase]+'　'+stamp(h.time)+'</p>').join('')+'</details></article>'
+  }).join('')||'<p class="blankState">没有符合条件的采购需求</p>'
+ }
+ async function save(data,success){
+  if(locked||!active())return;
+  locked=true;msg.textContent='正在同步…';box.setAttribute('inert','');
+  try{
+   const res=await sendLab('purchase',data);
+   if(!active())return;
+   if(!Array.isArray(res.orders))throw Error('请刷新网站后重试');
+   orders=res.orders;ready=true;
+   if(data.phase!=='list'){filter=data.phase==='cancel'?'cancel':'active';query.value='';area.replaceChildren()}
+   msg.textContent=success||'已同步';msg.className='fine';draw();
+  }catch(e){
+   if(!active())return;
+   if(verified==='viewer'){box.replaceChildren();authPanel('设备权限已失效。');return}
+   msg.className='scanWarn';msg.textContent=e.message;
+   if(data.phase!=='list')msg.scrollIntoView({block:'center'});
+  }finally{locked=false;box.removeAttribute('inert')}
+ }
+ function create(seed={}){
+  area.innerHTML='<form class="infoBox" id="requestOrder"><h3>报缺 / 采购申请</h3><div class="infoFields">'+field('试剂名称 *','wantName',seed.name||'',160,'请填写准确名称',true)+field('需求量 *','wantQty','',60,'如 2 瓶、500 g',true)+field('规格、纯度或货号','wantSpec',seed.spec||'',140,'如 99%，100 g/瓶')+field('备注','wantNote',seed.note||'',180,'选填，请勿填写隐私信息')+'</div><div id="wantCheck" class="fine"></div><label id="wantOverride" hidden><input type="checkbox" id="wantAgain"> 已核对在途需求，仍需另提一单</label><div class="stockActions"><button type="submit" class="primary">提交需求</button><button type="button" class="outline" id="wantCancel">收起</button></div></form>';
+  const form=$('requestOrder'),id=randCode(),nonce=randCode();
+  const request=()=>({name:$('wantName').value.trim(),qty:$('wantQty').value.trim(),spec:$('wantSpec').value.trim(),note:$('wantNote').value.trim()});
+  function review(){
+   const r=request(),v=norm(r.name);
+   const existing=orders.filter(o=>open(o)&&norm(o.name)===v);
+   const matches=v?matchAll(qData(r.name)).filter(m=>m.level<2).flatMap(m=>m.ls):[];
+   $('wantCheck').textContent=[existing.length?'已有 '+existing.length+' 条同名需求，合计情况请核对清单。':'',matches.length?'在用登记 '+matches.length+' 条 · '+[...new Set(matches.map(locText))].slice(0,3).join('、')+'，请核对余量。':''].filter(Boolean).join(' ');
+   $('wantOverride').hidden=!existing.length;$('wantAgain').checked=false
+  }
+  $('wantName').oninput=$('wantSpec').oninput=review;review();
+  $('wantCancel').onclick=()=>area.replaceChildren();
+  form.onsubmit=e=>{
+   e.preventDefault();
+   if(!ready){msg.textContent='请先刷新采购清单。';return}
+   const r=request();if(!validName(r.name)||!r.qty){msg.textContent='请填试剂名称和需求量。';return}
+   if(!$('wantOverride').hidden&&!$('wantAgain').checked){msg.textContent='请先确认同名需求是否需要另提一单。';return}
+   save({phase:'need',id,nonce,version:0,request:r,separate:$('wantAgain').checked},'需求已提交')
+  }
+ }
+ $('wantNew').onclick=()=>{if(!area.firstChild)create();$('wantName').focus()};
+ $('wantRefresh').onclick=async()=>{await save({phase:'list'});if(active()&&$('wantName'))$('wantName').oninput()};
+ tabs.onclick=e=>{const t=e.target.closest('[data-group]');if(t){filter=t.dataset.group;draw()}};
+ query.oninput=draw;
+ list.onclick=e=>{
+  const b=e.target.closest('[data-order]');if(!b||locked)return;
+  const o=orders.find(x=>x.id===b.dataset.order),phase=b.dataset.buy;if(!o)return;
+  if(phase==='lookup'){const show=()=>{if(active())showItem(stock.items.get(o.item))};if(stock.items.has(o.item))show();else syncStock().then(show);return}
+  if(phase==='stocked')return editForm('add','',false,{name:o.name,en:'',aliases:[]},o);
+  if(confirm('将「'+o.name+'」更新为「'+orderLabels[phase]+'」？仅修改记录。'))save({phase,id:o.id,version:o.version,nonce:randCode()},'已更新为'+orderLabels[phase])
+ };
+ await save({phase:'list'});if(active()&&draft)create(draft)
+}
+
+
+
 function routeStock(e){
  const btn=e.target.closest('[data-stock]');if(!btn)return;
  const {stock:task,id,mode}=btn.dataset;
  const it=stock.items.get(id);
+ if(task==='orders')return purchases();
+ if(task==='want')return purchases(it?orderDraft(it.r,it.g):{name:$('query').value.trim().slice(0,160)});
  if(task==='info')return editInfo(it);
  if(task==='sync')return syncStock(true);
  if(task==='manager'){hub('active',$('query').value? qData($('query').value).raw:'');syncStock();return}
@@ -2000,6 +2090,16 @@ function openMethods612(){
    }))];
    locs.textContent=positions.join('；')||(!available?'库存未同步':title==='填写试剂名'?'':'暂无');
    const mass=dose612(v);
+   let want=card.querySelector('.methodWant');
+   if(!want){
+    want=document.createElement('button');want.className='link methodWant';want.textContent='提交采购需求';
+    dose.after(want);want.onclick=()=>{
+     const q=val();
+     if(!device||!live||verified==='viewer'){msg.textContent='请先完成设备授权。';msg.scrollIntoView();return}
+     if(confirm('前往采购清单？当前分析将关闭，请先复制需要的内容。'))purchases({name:(q.zh||q.name||q.formula).slice(0,160)})
+    }
+   }
+   want.hidden=!!hits.length||!available||title==='填写试剂名';
    dose.hidden=!mass;
    dose.textContent=mass;
    if(hits.some(({r})=>/^(氢氧化锂|LiOH|lithium hydroxide)$/i.test(r.N.trim())&&!r.f?.cas&&!r.f?.name)&&Object.hasOwn(methodUnits,v.unit.replace(/µ/g,'μ').replace(/^u(?=mol|M)/,'μ')))dose.textContent='需确认无水或一水合'+(!Number(v.value)?'及投料量':'');
