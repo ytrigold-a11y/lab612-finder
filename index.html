@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; script-src 'sha256-OEn4ANN6v/mqxUN137Otb9QdKdTn1fiNG986ooZm6Ms='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-GlHDw1LRmEmKp+mwaUs2D//3omRZ5GRdLPeJ4NJdWC0=' 'sha256-EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -412,6 +412,7 @@ nav button{font-size:12px;gap:3px}
 #content .returnCard .changed{color:#91420c;font-size:13px}
 #returnLater{width:100%}
 .infoBar{margin:12px 0;font-size:14px;color:#365b54}.infoBar select{width:auto;max-width:68%;padding:5px 10px;min-height:36px}.infoFields{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));margin:16px 0}.infoFields label{font-size:14px;min-width:0}.infoFields input{margin-top:6px;width:100%}.infoBox{margin:10px 0;padding:12px;border-radius:12px;background:#f1f7f5;overflow-wrap:anywhere}.infoBox p{margin:5px 0}.infoBox button{margin-top:10px}
+.scan{background:#eff8f5;border:1px solid #d3e9e1;border-radius:16px;padding:14px;margin-top:15px}.scan h3{margin:0 0 8px}.scan .fine{margin:6px 0}.scanBtns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.scanBtns button{flex:1;padding:10px 8px;font-size:14px;white-space:nowrap}.scan canvas{max-width:100%;max-height:260px;border-radius:8px;margin:auto}.scan canvas:not([hidden]){display:block}.scan textarea{width:100%;min-height:105px;font-size:16px;resize:vertical;margin:8px 0}.scan summary{cursor:pointer;color:#136252;font-size:14px}.scanMsg{font-size:14px;color:#106153;overflow-wrap:anywhere}.scanPick{display:flex;align-items:center;gap:9px;background:white;border-radius:8px;margin:6px 0;padding:10px;font-size:14px;overflow-wrap:anywhere}.scanPick input{width:18px;height:18px;flex-shrink:0;accent-color:#00786a}.scanPick small{display:block;color:#8b4122}.scanWarn{font-size:14px;color:#963d1b}.scan button[hidden]{display:none}.infoFields input.scanned{border-color:#07816b;background:#f1fcf9}
 </style>
 </head>
 <body>
@@ -1363,12 +1364,130 @@ function showInfo(r,g){
  const old=r.edited?r.originalCAS:r.G,ref=r.edited?r.refCAS:r.H;
  return '<div class="infoBox">'+status612([r])+(old?'<p>'+(r.web?'初始登记':'原表')+' CAS　'+esc(old)+'</p>':'')+(ref?'<p>参考 CAS　'+esc(ref)+'（未核实）</p>':'')+infoList(Object.fromEntries(Object.entries(f).filter(([k,v])=>v)))+(missing.length?'<p class="fine">按需补充 · '+missing.join('、')+'</p>':'')+(r.edited?'<p class="fine">最近补录 '+stamp(r.edited)+' · 成员填写，取用前核对实瓶</p>':'')+cmd('info','补充 / 编辑资料',r.A,'outline')+'</div>'
 }
+function photoBox(){
+ return '<section class="scan" id="scanBox"><h3>识别瓶签</h3><p class="fine">拍一瓶，正对文字，尽量避开反光。照片仅在本机处理，首次需联网加载约 9 MB。</p><div class="scanBtns"><button type="button" class="primary" id="shoot">拍照识别</button><button type="button" class="outline" id="album">选取照片</button></div><input hidden type="file" accept="image/*" capture="environment" id="shootFile"><input hidden type="file" accept="image/*" id="albumFile"><canvas hidden id="labelCanvas"></canvas><div class="scanBtns"><button hidden class="outline" id="rotatePhoto">旋转重识别</button><button hidden class="outline" id="clearPhoto">清除照片</button></div><p class="scanMsg" role="status" id="scanMsg"></p><details id="scanRaw"><summary>校对识别文字或粘贴瓶签文字</summary><textarea class="field" id="scanText" aria-label="瓶签文字" maxlength="6000" placeholder="可粘贴手机相册提取的文字，每行一个字段"></textarea><button class="outline" id="readText">提取字段</button></details><div id="scanCandidates"></div></section>'
+}
+function labelFields(text,g){
+ const f={},warnings=[];
+ const lines=text.normalize('NFKC').replace(/[‐‑‒–—−]/g,'-').replace(/[\u3400-\u9fff] +(?=[\u3400-\u9fff])/g,x=>x.trim()).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const put=(k,v)=>{v=v?.trim();if(v&&v.length<=160&&!f[k])f[k]=v};
+ const ids=new Set();
+ for(const line of lines){
+  for(const m of line.matchAll(/(?:^|[^\d])(\d{2,7})\s*-\s*(\d{2})\s*-\s*(\d)(?!\d)/g)){
+   const id=m.slice(1).join('-');if(testCAS(id))ids.add(id);else warnings.push('号码 '+id+' 校验失败，未填入。')
+  }
+  const keyed=line.match(/^(中文名(?:称)?|品名|产品名称|名称|英文名(?:称)?|Product name|品牌|Brand|制造商|生产厂家|厂家|货号|产品编号|Cat(?:alog)?\.?\s*(?:No\.?)?|Product code|纯度|等级|Purity|Assay|Grade|浓度|Concentration|规格|净含量|包装规格|有效期至|失效日期|Expiry|Exp\.?(?: Date)?|物态|性状)(?:\s*[:#]\s*|\s+)(.+)$/i);
+  if(keyed){
+   const [,k,v]=keyed;
+   const field=/品牌|厂家|制造|brand/i.test(k)?'brand':/货号|编号|cat|code/i.test(k)?'sku':/英文|product name/i.test(k)?'en':/纯度|等级|purity|assay|grade/i.test(k)?'purity':/浓度|concentration/i.test(k)?'conc':/规格|净含量/.test(k)?'spec':/有效期|失效|exp/i.test(k)?'expiry':/物态|性状/.test(k)?'phase':'name';
+   put(field,v.split(/\s+(?=CAS\b|货号|规格|纯度|品牌|浓度|Cat\.|LOT\b)/i)[0])
+  }
+  if(!keyed&&norm(line)===norm(g.name))put(/[一-龥]/.test(line)?'name':'en',line);
+  if(g.en&&norm(line)===norm(g.en))put('en',line);
+  put('brand',line.match(/阿拉丁|麦克林|国药集团化学试剂|安耐吉|毕得医药|Sigma[- ]?Aldrich|Aladdin|Macklin|Thermo Fisher|Merck|\bTCI\b/i)?.[0]);
+  put('spec',line.match(/(?:^|[^\d.])(\d+(?:\.\d+)?\s*(?:mg|kg|g|mL|L|μL|毫升|毫克|千克|克|升))(?![a-zA-Z/])/i)?.[1]);
+  put('conc',line.match(/\d+(?:\.\d+)?\s*(?:[μmn]?mol\s*\/\s*[Ll]|[μm]?M\b|(?:mg|g)\s*\/\s*m?[Ll])/ )?.[0]);
+  put('purity',line.match(/\b(?:ACS|HPLC|AR|GR|CP)\b|分析纯|化学纯|优级纯/i)?.[0]);
+  if(/^(?:固体|液体|粉末|solid|liquid|powder)$/i.test(line))put('phase',line)
+ }
+ if(f.name&&!/[一-龥]/.test(f.name)){delete f.name;warnings.push('中文名未识别清楚，请手动核对。')}
+ if(ids.size===1&&!warnings.some(x=>x.includes('校验失败')))f.cas=[...ids][0];else if(ids.size>1)warnings.push('识别到多个 CAS，需人工判断，未填入。');
+ return {f,warnings}
+}
+let labelLib;
+function loadLabel(){
+ if(window.Tesseract)return Promise.resolve();
+ if(!labelLib)labelLib=new Promise((ok,fail)=>{
+  const tag=document.createElement('script');tag.src='./ocr6/tesseract.min.js';tag.integrity='sha256-EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos=';tag.onload=ok;tag.onerror=()=>{labelLib=null;fail(Error('load'))};document.head.append(tag)
+ });
+ return labelLib
+}
+function attachPhoto({g,r}){
+ const box=$('scanBox'),form=$('infoForm'),msg=$('scanMsg'),raw=$('scanText'),picks=$('scanCandidates'),cv=$('labelCanvas'),rotate=$('rotatePhoto'),clear=$('clearPhoto'),check=form.querySelector('input[type=checkbox]');
+ let seq=0,worker,timer;
+ function stop(){
+  seq++;clearTimeout(timer);worker?.terminate();worker=null;
+ }
+ function clean(){
+  stop();cv.width=cv.height=1;cv.hidden=rotate.hidden=clear.hidden=true;raw.value='';picks.replaceChildren();msg.textContent=''
+ }
+ const watch=new MutationObserver(()=>{if(!box.isConnected||!panel.open){clean();watch.disconnect()}});
+ watch.observe(panel,{attributes:true,attributeFilter:['open'],childList:true,subtree:true});
+ form.addEventListener('input',e=>{if(e.target!==check)check.checked=false});
+ function review(){
+  const {f,warnings}=labelFields(raw.value,g);
+  const prior=r.G||r.H||r.originalCAS||r.refCAS;
+  for(const k of ['name','en']){
+   if(f[k]&&![g[k],r.f?.[k],r.N].some(x=>x&&norm(x)===norm(f[k]))){
+    warnings.push('读到的'+fields612[k]+'「'+f[k]+'」与已有资料不一致，请比对照片后手动填写。');delete f[k]
+   }
+  }
+  if(f.cas&&prior&&f.cas!==prior){warnings.push('识别 CAS '+f.cas+' 与登记或参考号 '+prior+' 不同，请核对实瓶后手动填写。');delete f.cas}
+  if(warnings.length)$('scanRaw').open=true;
+  const keys=Object.keys(f).filter(k=>form.elements[k].value.trim()!==f[k]);
+  picks.innerHTML=warnings.map(x=>'<p class="scanWarn">'+esc(x)+'</p>').join('');
+  msg.textContent=keys.length?'找到 '+keys.length+' 项候选，请逐项核对勾选。':'没有可填的新字段，可校对文字或手动输入。';
+  if(!keys.length){$('scanRaw').open=true;return}
+  picks.innerHTML+='<p class="fine">不推断实际余量、储存要求和危险性。仅勾选与此瓶一致的字段。</p>'+keys.map(k=>'<label class="scanPick"><input type="checkbox" value="'+k+'"><span>'+fields612[k]+'<br><b>'+esc(f[k])+'</b>'+(form.elements[k].value?'<small>将替换 '+esc(form.elements[k].value)+'</small>':'')+'</span></label>').join('')+'<button id="useScan" class="primary">填入勾选项</button>';
+  $('useScan').onclick=()=>{
+   const selected=Array.from(picks.querySelectorAll('input:checked'),x=>x.value);
+   if(!selected.length){msg.textContent='请先勾选要填入的字段。';return}
+   if(selected.some(k=>form.elements[k].value||k==='cas'&&prior&&prior!==f.cas)&&!confirm('已选字段有原值或 CAS 不一致。确认已对照瓶签并替换？'))return;
+   for(const k of selected){const input=form.elements[k];input.value=f[k];input.classList.add('scanned')}
+   check.checked=false;picks.replaceChildren();msg.textContent='已填入 '+selected.length+' 项，尚未保存。请检查下方标绿的字段。';form.scrollIntoView({block:'start'})
+  }
+ }
+ raw.oninput=()=>{picks.replaceChildren();msg.textContent='编辑后点「提取字段」。'};
+ $('readText').onclick=()=>{stop();review()};
+ clear.onclick=clean;
+ async function recognize(){
+  stop();const run=seq;
+  raw.value='';picks.replaceChildren();$('scanRaw').open=false;msg.textContent='正在加载本机识别组件…';
+  timer=setTimeout(()=>{stop();msg.textContent='识别超时，请重试或粘贴文字。'},90000);
+  try{
+   await loadLabel();if(seq!==run)return;
+   const base=new URL('ocr6/',location.href).href;
+   const w=await Tesseract.createWorker(['chi_sim','eng'],1,{workerPath:base+'worker.min.js',workerBlobURL:false,corePath:base+'tesseract-core-lstm.wasm.js',langPath:base.slice(0,-1),logger:m=>{
+    if(run===seq)msg.textContent=m.status==='recognizing text'?'本机识别中 '+Math.round(100*m.progress)+'%':'准备中英文模型…'
+   },errorHandler:()=>{if(run===seq){stop();msg.textContent='模型加载失败，请检查网络或粘贴文字。'}}});
+   if(run!==seq){w.terminate();return}
+   worker=w;await w.setParameters({tessedit_pageseg_mode:'6'});
+   const result=await w.recognize(cv);
+   if(run!==seq)return;
+   raw.value=result.data.text.slice(0,6000);review()
+  }catch{if(run===seq)msg.textContent='识别失败，请换清晰照片、使用系统浏览器或粘贴文字。'}
+  finally{if(run===seq)stop()}
+ }
+ rotate.onclick=()=>{
+  const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(cv,0,0);
+  cv.width=c.height;cv.height=c.width;const ctx=cv.getContext('2d');ctx.translate(cv.width,0);ctx.rotate(Math.PI/2);ctx.drawImage(c,0,0);ctx.resetTransform();recognize()
+ };
+ for(const id of ['shoot','album']){
+  const input=$(id+'File');$(id).onclick=()=>input.click();
+  input.onchange=async()=>{
+   const file=input.files[0];input.value='';if(!file)return;
+   clean();const run=seq;
+   if(file.size>24000000||!/^image\/(jpeg|png|webp|bmp|heic|heif)$/i.test(file.type)){msg.textContent='请选用 24 MB 以内的常用照片格式，如 JPG 或 PNG。';return}
+   msg.textContent='正在读取照片…';
+   try{
+    const bitmap=await createImageBitmap(file);if(seq!==run){bitmap.close();return}
+    const ratio=Math.min(1.6,1450/Math.max(bitmap.width,bitmap.height));
+    cv.width=Math.round(bitmap.width*ratio);cv.height=Math.round(bitmap.height*ratio);
+    const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(bitmap,0,0,cv.width,cv.height);bitmap.close();
+    cv.hidden=rotate.hidden=clear.hidden=false;recognize()
+   }catch{if(seq===run)msg.textContent='无法读取照片，请改用 JPG 或粘贴文字。'}
+  }
+ }
+}
+
+
 function editInfo(it){
  if(!it||it.archived)return toast('登记已移出');
  if(verified==='viewer'||!device||!live)return authPanel('补录需要设备授权。授权后请重新打开这条登记。');
  const {r,g,info}=it,old={spec:r.spec||'',...(r.web?{name:r.N,en:g.en,alias:g.alts.join('；'),cas:r.G}:{}),...r.f};
- modal('补充 / 编辑资料',cmd('view','← 返回登记',r.A)+'<h2>'+esc(g.name)+'</h2>'+loc(r)+'　'+esc(r.A)+'<p>原文　'+esc(r.N)+'</p><div class="hint warn">只改此编号。资料及历史公开，请勿填个人信息或密钥。按实瓶填写，无法确认请留空。原表或参考 CAS 不自动填入，校验位正确仍需核对名称、形态与配方。</div><form id="infoForm"><div class="infoFields">'+Object.entries(fields612).map(([k,t])=>'<label>'+t+'<input class="field" name="'+k+'" maxlength="'+(k==='cas'?14:160)+'" autocomplete="off" value="'+esc(old[k]||'')+'" placeholder="'+(k==='cas'?'待核对瓶签':'选填')+'"></label>').join('')+'</div><label><input type="checkbox" required> 已核实本次修改，确认公开保存</label><p id="infoError" role="alert" style="color:#983526"></p><button class="primary" type="submit">保存资料</button></form>');
+ modal('补充 / 编辑资料',cmd('view','← 返回登记',r.A)+'<h2>'+esc(g.name)+'</h2>'+loc(r)+'　'+esc(r.A)+'<p>原文　'+esc(r.N)+'</p><div class="hint warn">只改此编号。资料及历史公开，请勿填个人信息或密钥。按实瓶填写，无法确认请留空。原表或参考 CAS 不自动填入，校验位正确仍需核对名称、形态与配方。</div>'+photoBox()+'<form id="infoForm"><div class="infoFields">'+Object.entries(fields612).map(([k,t])=>'<label>'+t+'<input class="field" name="'+k+'" maxlength="'+(k==='cas'?14:160)+'" autocomplete="off" value="'+esc(old[k]||'')+'" placeholder="'+(k==='cas'?'待核对瓶签':'选填')+'"></label>').join('')+'</div><label><input type="checkbox" required> 已核实本次修改，确认公开保存</label><p id="infoError" role="alert" style="color:#983526"></p><button class="primary" type="submit">保存资料</button></form>');
  stockView='edit';
+ attachPhoto(it);
  $('infoForm').onsubmit=e=>{
   e.preventDefault();
   const fields={},err=x=>$('infoError').textContent=x;
