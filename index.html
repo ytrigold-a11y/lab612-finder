@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-dEzcV8QOAOvcKTIzMYwDn7bX+cxnrh3u5toJC5NLOM0=' 'sha256-EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-anXKuHpWxOCGlXJqPFjb2gzdJJENBqVBog8nqFDhA40=' 'sha256-EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -1922,14 +1922,15 @@ function dose612(v){
  const number=x=>/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,2})?$/.test(x)&&Number(x)>0?Number(x):0;
  const n=number(v.value),u=v.unit.replace(/µ/g,'μ').replace(/^u(?=mol|M)/,'μ'),fmt=x=>String(+x.toPrecision(6));
  const conc=/^(M|mM|μM)$|\/L$/.test(u);
- if(!n)return '需补充投料量';
+ if(!n)return v.value?(v.value+' '+u+' · 请核对用量'):'需补充投料量';
  if(['g','kg','mg','μg','ug'].includes(u))return fmt(n*({g:1,kg:1000,mg:.001,μg:1e-6,ug:1e-6})[u])+' g';
- if(['mL','L','μL','uL'].includes(u))return v.value+' '+u+'（转克需密度）';
- if(!Object.hasOwn(methodUnits,u))return '单位不明确，不能直接换算。';
- if(conc&&!number(v.volume))return '需补充最终溶液体积（mL）';
+ const vol={L:1000,l:1000,mL:1,ml:1,μL:.001,uL:.001,μl:.001,ul:.001,nL:1e-6,nl:1e-6,'升':1000,'毫升':1,'微升':.001};
+ if(Object.hasOwn(vol,u))return fmt(n*vol[u])+' mL';
+ if(!Object.hasOwn(methodUnits,u))return v.value+' '+u+' · 需核对单位';
+ if(conc&&!number(v.volume))return v.value+' '+u+' · 需补充最终溶液体积（mL）';
  const mol=n*methodUnits[u]*(conc?number(v.volume)/1000:1);
  const formula=molar612(v.formula),mw=v.mw?number(v.mw):formula;
- if(!mw)return '需补充化学式或摩尔质量';
+ if(!mw)return v.value+' '+u+(conc?' · 定容 '+v.volume+' mL':'')+' · 转克需化学式或摩尔质量';
  if(v.mw&&formula&&Math.abs(mw-formula)/formula>0.003)return '手填摩尔质量与化学式计算值 '+fmt(formula)+' 不一致，请核对水合状态和单位。';
  const purity=number(v.purity);
  if(v.purity&&(!purity||purity>100))return '质量分数需大于 0 且不超过 100%。';
@@ -1984,10 +1985,10 @@ function openMethods612(){
     return locText(r)+(norm(title)===norm(actual)?'':' · '+actual)+(rank===1?'（待核）':'')
    }))];
    locs.textContent=positions.join('；')||(!available?'库存未同步':title==='填写试剂名'?'':'暂无');
-   const mass=hits.length?dose612(v):'';
+   const mass=dose612(v);
    dose.hidden=!mass;
    dose.textContent=mass;
-   if(hits.some(({r})=>/^(氢氧化锂|LiOH|lithium hydroxide)$/i.test(r.N.trim())&&!r.f?.cas&&!r.f?.name)&&!['g','kg','mg','μg','ug'].includes(v.unit))dose.textContent='需确认无水或一水合'+(!Number(v.value)?'及投料量':'');
+   if(hits.some(({r})=>/^(氢氧化锂|LiOH|lithium hydroxide)$/i.test(r.N.trim())&&!r.f?.cas&&!r.f?.name)&&Object.hasOwn(methodUnits,v.unit.replace(/µ/g,'μ').replace(/^u(?=mol|M)/,'μ')))dose.textContent='需确认无水或一水合'+(!Number(v.value)?'及投料量':'');
    if(!available&&hits.length)locs.textContent+='（未同步）'
   };
   card.oninput=draw;draw()
