@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-mpcvBxq3PFs99GjO5IOgwtyzoe691g21CgYlNbManLY=' 'sha256-EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-dEzcV8QOAOvcKTIzMYwDn7bX+cxnrh3u5toJC5NLOM0=' 'sha256-EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -1922,20 +1922,20 @@ function dose612(v){
  const number=x=>/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,2})?$/.test(x)&&Number(x)>0?Number(x):0;
  const n=number(v.value),u=v.unit.replace(/µ/g,'μ').replace(/^u(?=mol|M)/,'μ'),fmt=x=>String(+x.toPrecision(6));
  const conc=/^(M|mM|μM)$|\/L$/.test(u);
- if(!n)return '待核对原文用量。范围、比例和当量需独立确认。';
- if(['g','kg','mg','μg','mL','μL','L'].includes(u))return '论文用量 '+v.value+' '+u+(/L$/.test(u)?' · 按体积计，不假定密度。':' · 按原文质量计。');
+ if(!n)return '需补充投料量';
+ if(['g','kg','mg','μg','ug'].includes(u))return fmt(n*({g:1,kg:1000,mg:.001,μg:1e-6,ug:1e-6})[u])+' g';
+ if(['mL','L','μL','uL'].includes(u))return v.value+' '+u+'（转克需密度）';
  if(!Object.hasOwn(methodUnits,u))return '单位不明确，不能直接换算。';
- if(conc&&!number(v.volume))return '这是浓度，需要最终溶液体积（mL），不能用加入的溶剂体积代替。';
+ if(conc&&!number(v.volume))return '需补充最终溶液体积（mL）';
  const mol=n*methodUnits[u]*(conc?number(v.volume)/1000:1);
  const formula=molar612(v.formula),mw=v.mw?number(v.mw):formula;
- if(!mw)return fmt(mol*1000)+' mmol · 需确认实际称量物的完整化学式或瓶签摩尔质量。';
+ if(!mw)return '需补充化学式或摩尔质量';
  if(v.mw&&formula&&Math.abs(mw-formula)/formula>0.003)return '手填摩尔质量与化学式计算值 '+fmt(formula)+' 不一致，请核对水合状态和单位。';
  const purity=number(v.purity);
  if(v.purity&&(!purity||purity>100))return '质量分数需大于 0 且不超过 100%。';
  const g=mol*mw/(v.purity?purity/100:1);
  if(!Number.isFinite(g)||g<=0)return '用量超出计算范围。';
- const mass=g>=1?fmt(g)+' g':g>=0.001?fmt(g*1000)+' mg':fmt(g*1e6)+' μg';
- return (v.purity?'按实测质量分数折算 ':'理论纯品质量 ')+mass+' ｜ '+fmt(mol)+' mol × '+fmt(mw)+' g/mol'+(v.purity?' ÷ '+fmt(purity/100):'')+' = '+fmt(g)+' g'
+ return fmt(g)+' g'+(v.purity?'（已折纯）':'（理论纯品）')
 }
 function findMethod612(v){
  const terms=[...new Set([v.name,v.zh,v.formula].map(x=>x.trim()).filter(Boolean))];
@@ -1944,7 +1944,7 @@ function findMethod612(v){
   const q=qData(t);
   if(!q.v)continue;
   for(const m of matchAll(q)){
-   if(m.level===2&&q.v.length<3)continue;
+   if(m.level===2)continue;
    for(const r of m.ls){
     if(m.via==='补录资料'&&!([r.f?.name,r.f?.en,...(r.f?.alias||'').split(/[;；]/)].some(x=>x&&norm(x)===q.v)))continue;
     const key=r.A,rank=m.level===0&&m.term&&t===v.formula&&m.term!==v.formula?1:m.level;
@@ -1953,15 +1953,11 @@ function findMethod612(v){
    }
   }
  }
- if(!terms.length)return '';
- const a=[...rows.values()].sort((x,y)=>x.rank-y.rank);
- const line=({r,g,rank,t})=>'<div class="metHit"><b>'+esc(locText(r))+'</b> · '+esc(r.A)+'<br>'+esc(r.f?.name||g.name)+' · '+esc(t)+' '+['匹配','待核','部分匹配'][rank]+(r.G||r.H?' · '+casType(r,g)+' '+esc(r.G||r.H):'')+'</div>';
- const best=a.filter(x=>x.rank<2),other=a.filter(x=>x.rank===2);
- return (!available?'<p class="scanWarn">库存未同步，请复核位置。</p>':'')+(best.length?best.map(line).join(''):'未找到精确登记，请换别名或核对实瓶。')+(other.length?'<details><summary>部分匹配 '+other.length+' 条，不能据此代替</summary>'+other.slice(0,25).map(line).join('')+'</details>':'')
+ return [...rows.values()].sort((x,y)=>x.rank-y.rank)
 }
 function openMethods612(){
  stockView='methods';
- modal('论文试剂助手','<div id="methods612"><h2>Methods 截图</h2><p class="fine">适用于常规材料化学。每次选一张清晰截图，建议先裁去无关信息。结果只留在当前窗口。</p><input type="file" id="metFile" accept="image/*" hidden><canvas id="metPreview" hidden></canvas><div class="scanBtns"><button id="metChoose" class="outline">选择截图</button><button id="metRead" class="primary" disabled>AI 识别</button></div><p class="scanMsg" role="status" id="metMsg">也可直接粘贴截图，或手动添加试剂。</p><div id="metSteps"></div><p class="hint warn">核对原文小数点、单位和瓶签形态。柜层仅供查找。只有纯品或明确质量分数的单一物质适用称量换算，原液、混合物及不确定水合物不可照此取用。</p><div id="metList"></div><div class="scanBtns"><button id="metAdd" class="outline">＋ 手动添加试剂</button><button id="metCopy" class="outline">复制清单</button></div><p class="fine">m = n × M，定容时 n = c × V。摩尔质量按 <a href="https://ciaaw.org/abridged-atomic-weights.htm" target="_blank" rel="noopener noreferrer">CIAAW 2024 原子量</a>估算。数字仅供核算，按原文有效数字和仪器精度复核。</p></div>');
+ modal('论文试剂助手','<div id="methods612"><h2>Methods 截图</h2><p class="fine">适用于常规材料化学。每次选一张清晰截图，建议先裁去无关信息。结果只留在当前窗口。</p><input type="file" id="metFile" accept="image/*" hidden><canvas id="metPreview" hidden></canvas><div class="scanBtns"><button id="metChoose" class="outline">选择截图</button><button id="metRead" class="primary" disabled>AI 识别</button></div><p class="scanMsg" role="status" id="metMsg">也可直接粘贴截图，或手动添加试剂。</p><div id="metSteps"></div><p class="fine">按在用登记查找，称量前核对原文和瓶签。</p><div id="metList"></div><div class="scanBtns"><button id="metAdd" class="outline">＋ 手动添加试剂</button><button id="metCopy" class="outline">复制清单</button></div><details><summary>换算依据</summary><p class="fine">m = n × M，定容时 n = c × V。摩尔质量按 <a href="https://ciaaw.org/abridged-atomic-weights.htm" target="_blank" rel="noopener noreferrer">CIAAW 2024 原子量</a>估算。数字仅供核算，按原文有效数字和仪器精度复核。</p></details></div>');
  const root=$('methods612'),cv=$('metPreview'),file=$('metFile'),read=$('metRead'),out=$('metList'),msg=$('metMsg'),steps=$('metSteps');
  let seq=0,ctrl;
  const visible=()=>root.isConnected&&panel.open;
@@ -1972,7 +1968,7 @@ function openMethods612(){
   const card=document.createElement('section');card.className='metCard';
   const labels={name:'原文名 / CAS',zh:'中文检索词',value:'原文数值',unit:'单位（区分大小写）',volume:'最终体积 mL',formula:'完整化学式',mw:'瓶签摩尔质量 g/mol',purity:'实测质量分数 %'};
   const hints={name:'输入试剂',zh:'可改为别名',value:'如 2.5',unit:'mmol、mM、mg…',volume:'仅浓度换算',formula:'如 CuSO4·5H2O',mw:'可留空按化学式算',purity:'空白只算理论值'};
-  card.innerHTML='<div class="smallhead"><strong>试剂与用量</strong><button class="link">移除</button></div>'+(item.quote?'<p class="fine">原文识别 · '+esc(item.quote)+'</p>':'')+'<div class="metGrid">'+Object.keys(labels).map(k=>'<label>'+labels[k]+'<input class="field" data-k="'+k+'" value="'+esc(item[k]||'')+'" maxlength="130" placeholder="'+hints[k]+'"></label>').join('')+'</div><div class="metDose"></div><div class="metLoc"></div>';
+  card.innerHTML='<div class="smallhead"><strong class="metName"></strong><button class="link">移除</button></div><div class="metLoc"></div><div class="metDose"></div><details '+(item.name?'':'open')+'><summary>核对或修改</summary>'+(item.quote?'<p class="fine">原文识别 · '+esc(item.quote)+'</p>':'')+'<div class="metGrid">'+Object.keys(labels).map(k=>'<label>'+labels[k]+'<input class="field" data-k="'+k+'" value="'+esc(item[k]||'')+'" maxlength="130" placeholder="'+hints[k]+'"></label>').join('')+'</div></details>';
   out.append(card);card.querySelector('button').onclick=()=>card.remove();
   const val=()=>Object.fromEntries([...card.querySelectorAll('input')].map(i=>[i.dataset.k,i.value.trim()]));
   const draw=e=>{
@@ -1980,8 +1976,19 @@ function openMethods612(){
     for(const k of ['zh','formula','mw','purity'])card.querySelector('[data-k='+k+']').value='';
    }
    const v=val();
-   card.querySelector('.metDose').textContent=dose612(v);
-   if(!e||['name','zh','formula'].includes(e.target.dataset.k))card.querySelector('.metLoc').innerHTML=findMethod612(v)
+   const hits=findMethod612(v),locs=card.querySelector('.metLoc'),dose=card.querySelector('.metDose');
+   const title=v.zh||v.name||v.formula||'填写试剂名';
+   card.querySelector('.metName').textContent=title;
+   const positions=[...new Set(hits.map(({r,g,rank})=>{
+    const actual=r.f?.name||g.name;
+    return locText(r)+(norm(title)===norm(actual)?'':' · '+actual)+(rank===1?'（待核）':'')
+   }))];
+   locs.textContent=positions.join('；')||(!available?'库存未同步':title==='填写试剂名'?'':'暂无');
+   const mass=hits.length?dose612(v):'';
+   dose.hidden=!mass;
+   dose.textContent=mass;
+   if(hits.some(({r})=>/^(氢氧化锂|LiOH|lithium hydroxide)$/i.test(r.N.trim())&&!r.f?.cas&&!r.f?.name)&&!['g','kg','mg','μg','ug'].includes(v.unit))dose.textContent='需确认无水或一水合'+(!Number(v.value)?'及投料量':'');
+   if(!available&&hits.length)locs.textContent+='（未同步）'
   };
   card.oninput=draw;draw()
  };
@@ -2018,15 +2025,15 @@ function openMethods612(){
    if(token!==seq)return;
    if(!res.ok)throw Error(res.status===403?'请刷新设备权限。':res.status===429?'请求频繁，请稍后再试。':'AI 暂不可用，可手动添加试剂。');
    if(!data.items?.length)throw Error('未识别到常规材料化学试剂，请换清晰截图或手填。');
-   steps.innerHTML=data.steps.length?'<h3>论文操作顺序 · AI 摘要</h3><ol>'+data.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><p class="fine">只作阅读辅助，逐项对照原文。缺少的条件须查阅补充材料、产品 SDS 和本实验室规程。</p>':'';
-   out.replaceChildren();data.items.forEach(add);msg.textContent='识别到 '+data.items.length+' 项（每图最多 20 项）。请核对遗漏及单位，修改后自动重算。'
+   steps.replaceChildren();
+   out.replaceChildren();data.items.forEach(add);msg.textContent='识别到 '+data.items.length+' 项 · 暂无表示未找到匹配登记'
   }catch(e){if(seq===token)msg.textContent=e.name==='Error'?e.message:'连接超时，可手动添加试剂。'}
   finally{clearTimeout(timeout);if(seq===token)read.disabled=false}
  };
  $('metCopy').onclick=async()=>{
-  const rows=[...out.children].map(el=>[...el.querySelectorAll('input')].filter(i=>i.value).map(i=>i.parentNode.textContent+' '+i.value).join(' · ')+'\n'+el.querySelector('.metDose').textContent+'\n'+el.querySelector('.metLoc').innerText);
+  const rows=[...out.children].map(el=>['.metName','.metLoc','.metDose'].map(k=>el.querySelector(k).textContent).filter(Boolean).join(' ｜ '));
   if(!rows.length){msg.textContent='请先识别或添加试剂。';return}
-  const text='论文备料草稿 · 核对实瓶及原文后使用\n'+steps.innerText+'\n'+rows.join('\n\n');
+  const text='论文备料草稿 · 核对实瓶及原文后使用\n'+rows.join('\n');
   try{await navigator.clipboard.writeText(text);$('metCopy').textContent='已复制'}catch{prompt('请手动复制',text)}
  }
 }
