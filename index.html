@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-CGHhOdKjv3fGdA04zhQpuM7cD/k4qpMDM0t/51f0U4w=' 'sha256-EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-Vtt94CX7h9Am6keN2Txb40jioR2AlIwk6YqaDVZ30sY=' 'sha256-EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -1377,7 +1377,7 @@ function showInfo(r,g){
  return '<div class="infoBox">'+status612([r])+(old?'<p>'+(r.web?'初始登记':'原表')+' CAS　'+esc(old)+'</p>':'')+(ref?'<p>参考 CAS　'+esc(ref)+'（未核实）</p>':'')+infoList(Object.fromEntries(Object.entries(f).filter(([k,v])=>v)))+(missing.length?'<p class="fine">按需补充 · '+missing.join('、')+'</p>':'')+(r.edited?'<p class="fine">最近补录 '+stamp(r.edited)+' · 成员填写，取用前核对实瓶</p>':'')+cmd('info','补充 / 编辑资料',r.A,'outline')+'</div>'
 }
 function photoBox(){
- return '<section class="scan" id="scanBox"><h3>识别瓶签</h3><p class="fine">拍一瓶，正对文字，尽量避开反光。照片仅在本机处理，首次需联网加载约 9 MB。</p><div class="scanBtns"><button type="button" class="primary" id="shoot">拍照识别</button><button type="button" class="outline" id="album">选取照片</button></div><input hidden type="file" accept="image/*" capture="environment" id="shootFile"><input hidden type="file" accept="image/*" id="albumFile"><canvas hidden id="labelCanvas"></canvas><div class="scanBtns"><button hidden class="outline" id="rotatePhoto">旋转重识别</button><button hidden class="outline" id="clearPhoto">清除照片</button></div><p class="scanMsg" role="status" id="scanMsg"></p><details id="scanRaw"><summary>校对识别文字或粘贴瓶签文字</summary><textarea class="field" id="scanText" aria-label="瓶签文字" maxlength="6000" placeholder="可粘贴手机相册提取的文字，每行一个字段"></textarea><button class="outline" id="readText">提取字段</button></details><div id="scanCandidates"></div></section>'
+ return '<section class="scan" id="scanBox"><h3>识别瓶签</h3><p class="fine">拍一瓶，正对文字，尽量避开反光。默认本机识别，首次加载约 9 MB。拍照后可选 AI 识别，仅确认后将当前照片发往 Cloudflare。</p><div class="scanBtns"><button type="button" class="primary" id="shoot">拍照识别</button><button type="button" class="outline" id="album">选取照片</button></div><input hidden type="file" accept="image/*" capture="environment" id="shootFile"><input hidden type="file" accept="image/*" id="albumFile"><canvas hidden id="labelCanvas"></canvas><button type="button" class="primary" style="width:100%;margin-top:10px" id="cloudRead" hidden>AI 识别当前照片</button><div class="scanBtns"><button hidden class="outline" id="rotatePhoto">旋转重识别</button><button hidden class="outline" id="clearPhoto">清除照片</button></div><p class="scanMsg" role="status" id="scanMsg"></p><details id="scanRaw"><summary>校对识别文字或粘贴瓶签文字</summary><textarea class="field" id="scanText" aria-label="瓶签文字" maxlength="6000" placeholder="可粘贴手机相册提取的文字，每行一个字段"></textarea><button class="outline" id="readText">提取字段</button></details><div id="scanCandidates"></div></section>'
 }
 function labelFields(text,g,fresh=false){
  const f={},warnings=[];
@@ -1465,18 +1465,19 @@ function attachPhoto({g,r},fresh=false){
   }
   if(warnings.length)$('scanRaw').open=true;
  }
- let seq=0,worker,timer;
+ const ai=$('cloudRead');
+ let seq=0,worker,timer,flight;
  function stop(){
-  seq++;clearTimeout(timer);worker?.terminate();worker=null;
+  seq++;flight?.abort();flight=null;ai.disabled=false;clearTimeout(timer);worker?.terminate();worker=null;
  }
  function clean(){
-  stop();cv.width=cv.height=1;cv.hidden=rotate.hidden=clear.hidden=true;raw.value='';picks.replaceChildren();msg.textContent=''
+  stop();cv.width=cv.height=1;ai.hidden=cv.hidden=rotate.hidden=clear.hidden=true;raw.value='';picks.replaceChildren();msg.textContent=''
  }
  const watch=new MutationObserver(()=>{if(!box.isConnected||!panel.open){clean();watch.disconnect()}});
  watch.observe(panel,{attributes:true,attributeFilter:['open'],childList:true,subtree:true});
  form.addEventListener('input',e=>{if(e.target!==check){check.checked=false;auto.delete(e.target);e.target.classList.remove('scanned')}});
- function review(){
-  const {f,warnings}=labelFields(raw.value,g,fresh);
+ function review(cloud){
+  const {f,warnings}=cloud||labelFields(raw.value,g,fresh);
   if(fresh)return fillNew(f,warnings);
   const prior=r.G||r.H||r.originalCAS||r.refCAS;
   for(const k of ['name','en']){
@@ -1501,7 +1502,41 @@ function attachPhoto({g,r},fresh=false){
  }
  raw.oninput=()=>{picks.replaceChildren();msg.textContent='编辑后点「提取字段」。'};
  $('readText').onclick=()=>{stop();review()};
+
  clear.onclick=clean;
+ ai.onclick=async()=>{
+  if(cv.hidden||saving||ai.disabled)return;
+  if(!device||verified==='viewer'||!live){msg.textContent='请先刷新设备权限。';return}
+  if(!confirm('将当前整张照片发送到 Cloudflare Workers AI 识别。请确认没有拍入人员、联系方式或其他私密信息。识别结果需核对后另行保存。'))return;
+  stop();const run=seq;ai.disabled=true;msg.textContent='AI 正在读取瓶签，请稍候…';
+  flight=new AbortController();const signal=flight.signal;
+  timer=setTimeout(()=>flight?.abort(),45000);
+  try{
+   const image=cv.toDataURL('image/jpeg',0.85).split(',')[1];
+   if(image.length>1750000)throw Error('照片过大，请裁剪瓶签区域再试。');
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',utf8.encode(image))),b=>b.toString(16).padStart(2,'0')).join('');
+   const body=JSON.stringify({aud:'lab612-cloud-v1',op:'role',at:Date.now()+skew,revision,data:{use:'label612',hash}});
+   const sig=bytes64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},device.key,utf8.encode(body)));
+   const res=await fetch('https://lab612-label-reader.pages.dev/label',{method:'POST',body:JSON.stringify({image,proof:{body,sig,pub:device.pub}}),headers:{'Content-Type':'text/plain;charset=UTF-8'},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal});
+   const data=await res.json();if(seq!==run||saving)return;
+   if(!res.ok)throw Error(res.status===403?'设备授权或时间校验失败，请刷新权限。':res.status===429?'请求过快，稍后再试。':'AI 暂不可用，请检查免费额度或使用本机识别。');
+   const f={},warnings=[],labels={name:'品名',en:'英文名',cas:'CAS',brand:'品牌',spec:'规格',sku:'货号',purity:'纯度',conc:'浓度',expiry:'有效期至',phase:'物态'};
+   for(const k of Object.keys(labels)){
+    const v=data.fields?.[k];if(!v||typeof v!=='string')continue;
+    if(!goodInfo({[k]:v})){warnings.push(labels[k]+' 未通过校验，请对照照片手填。');continue}
+    f[k]=v;
+   }
+   if(!Object.keys(f).length)throw Error('未识别出可用字段。请换张照片或手动输入。');
+   raw.value=Object.entries(f).map(([k,v])=>labels[k]+': '+v).join('\n');
+   review({f,warnings});msg.textContent='AI 识别 · '+msg.textContent;
+  }catch(e){
+   if(run===seq){
+    msg.textContent=e.name==='Error'?e.message:'暂时连不上 AI 服务，保留现有字段，可使用本机识别。';
+    if(!raw.value){const retry=document.createElement('button');retry.className='outline';retry.textContent='本机重新识别';retry.onclick=recognize;picks.replaceChildren(retry)}
+   }
+  }finally{if(run===seq)stop()}
+ };
+
  async function recognize(){
   if(fresh&&auto.size)undoAuto();
   stop();const run=seq;
@@ -1537,7 +1572,7 @@ function attachPhoto({g,r},fresh=false){
     const ratio=Math.min(1.6,1450/Math.max(bitmap.width,bitmap.height));
     cv.width=Math.round(bitmap.width*ratio);cv.height=Math.round(bitmap.height*ratio);
     const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(bitmap,0,0,cv.width,cv.height);bitmap.close();
-    cv.hidden=rotate.hidden=clear.hidden=false;recognize()
+    ai.hidden=cv.hidden=rotate.hidden=clear.hidden=false;recognize()
    }catch{if(seq===run)msg.textContent='无法读取照片，请改用 JPG 或粘贴文字。'}
   }
  }
