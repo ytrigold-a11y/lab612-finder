@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-pkNFa4c/m1Xmz0eDz/ck3QBqOGfZtpXvvvZZEkqrZ5E='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-NT78+++/XjgbqSrmMQdt9FaFHt/KLhQuNP/Q8NgsOVU='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -461,6 +461,7 @@ header{box-shadow:0 2px 16px #173f3605}
  .guideLinks{grid-template-columns:1fr}
 }
 @media(max-width:650px){#tools612 button:before{display:none}#tools612 #favBtn{white-space:nowrap;font-size:13px;padding-inline:6px;gap:4px}#tools612 #favBtn svg{width:16px}}
+#customPosition{padding:12px;border:1px solid #b9d9d0;border-radius:10px;background:#edf8f3}#customPosition label{display:block;margin:6px 0}#customPosition input{width:100%}#zones{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -592,7 +593,7 @@ const area=r=>places.indexOf(r.B),section=r=>area(r)===3?r.D:r.C;
 const locText=r=>r.B+' · '+(area(r)===3?'分组「'+r.D+'」 · 层号未载':r.C);
 function loc(r,more=''){
  const i=area(r),text=i===3?'分组 · '+r.D:r.C;
- return '<span class="loc z'+i+'">'+icon(icons[i])+esc(r.B)+'<strong>'+esc(text)+'</strong>'+more+'</span>';
+ return '<span class="loc z'+i+'">'+icon(icons[i]||'cab')+esc(r.B)+'<strong>'+esc(text)+'</strong>'+more+'</span>';
 }
 const defaults=['6228','8028','679','6342','6344','6547','14798','13387','87103854','8857','6212','3776','8471','7303','887','5234','11776','81184','14797','784','4311764','14284','5974','67184'];
 const pref=g=>{const i=defaults.indexOf(g.key.slice(3));return i<0?1000:i};
@@ -702,16 +703,22 @@ function sortSet(list,q){
  });
 }
 function showFilters(all){
+ const registered=[...stock.items.values()].map(it=>spot(it.r));
+ for(const [b,c] of registered){
+  let i=places.indexOf(b);if(i<0){i=places.push(b)-1;zones612[i]=[]}
+  if(!zones612[i].includes(c))zones612[i].push(c);
+ }
  const counts=places.map((x,i)=>count(filterBy(all,i,'')));
- $('zones').innerHTML=['全部区域',...places].map((s,i)=>'<button data-i="'+(i-1)+'" aria-pressed="'+(zone===i-1)+'" aria-label="'+s+'，'+(i?counts[i-1]:count(all))+' 条">'+icon(i?icons[i-1]:'all')+s+'<span>'+(i?counts[i-1]:count(all))+'</span></button>').join('');
+ $('zones').innerHTML=['全部区域',...places].map((s,i)=>'<button data-i="'+(i-1)+'" aria-pressed="'+(zone===i-1)+'" aria-label="'+esc(s)+'，'+(i?counts[i-1]:count(all))+' 条">'+icon(i?(icons[i-1]||'cab'):'all')+esc(s)+'<span>'+(i?counts[i-1]:count(all))+'</span></button>').join('');
  const shelves=['1层','2层','3层','4层','5层','冷藏上1层','冷藏上2层','冷藏上3层','冷冻1层','篮筐（层号未载）','溶剂','催化相关','电池相关','小框溶剂','小框'];
- const choices=zone===-1?shelves:zones612[zone];
+ const choices=zone===-1?[...new Set([...shelves,...zones612.flat()])]:zones612[zone];
  if(!choices.includes(cut))cut='';
  const short=zone===3?'全部分组':zone===-1?'层号 / 分组':'全部层号';
  let opts='<option value="">'+short+'</option>';
  if(zone===-1)for(const [title,a,b] of [['白皮柜',0,5],['冰箱',5,10],['小手套箱分组',10,15]]){
-  opts+='<optgroup label="'+title+'">'+choices.slice(a,b).map(x=>'<option>'+x+'</option>').join('')+'</optgroup>';
- }else opts+=choices.map(x=>'<option>'+x+'</option>').join('');
+  opts+='<optgroup label="'+title+'">'+choices.slice(a,b).map(x=>'<option>'+esc(x)+'</option>').join('')+'</optgroup>';
+ opts+='<optgroup label="其他位置">'+choices.slice(15).map(x=>'<option>'+esc(x)+'</option>').join('')+'</optgroup>';
+ }else opts+=choices.map(x=>'<option>'+esc(x)+'</option>').join('');
  $('shelf').innerHTML=opts;
  $('shelf').value=cut;
  $('shelfLabel').classList.toggle('on',!!cut);
@@ -966,7 +973,7 @@ const testCAS=s=>/^[1-9]\d{1,6}-\d{2}-\d$/.test(s)&&s.replace(/-/g,'').slice(0,-
 function placement(loc){
  if(!Array.isArray(loc)||loc.length!==2)return null;
  const [b,c]=loc,i=places.indexOf(b);
- if(i<0||!zones612[i].includes(c))return null;
+ if(![b,c].every(v=>checkText(v,60)&&v===v.trim()&&!!v&&!/[<>]/.test(v)))return null;
  return {B:b,C:i===3?'原表未载':c,D:i===3?c:b};
 }
 const spot=r=>[r.B,section(r)];
@@ -1363,18 +1370,25 @@ function editForm(op,id='',undo=false,previous=null,order=null){
  if(fresh)html+=photoBox().replace('识别瓶签','拍照自动填表').replace('拍一瓶','识别后只填空白项，绿色字段请核对。拍一瓶');
  html+='<form id="changeForm"  autocomplete="off"><div class="formGrid">';
  if(fresh)html+=field('瓶签名称 *','chemName',values.name,160,'按瓶签填写中文名或英文名',true,true)+field('英文名','chemEn',values.en,160,'选填')+field('瓶签 CAS 号','chemCas',values.cas||'',14,'选填，例如 68-12-2')+field('公共别名或简称','chemAlias',values.aliases.join('；'),1800,'多个别名用分号隔开',false,true)+field('包装规格','chemSpec',values.spec||'',80,'选填，例如 500 mL / 瓶',false,true)+bottleKeys.map(k=>field(fields612[k],'new_'+k,values.bottle?.[k]||'',160,k==='qty'?'手填实际余量，例如 2 瓶':'选填')).join('')+'<div class="wide" id="sameName" hidden></div>';
- if(withPos)html+='<label>'+(fresh?'存放区域':op==='restore'?'恢复到':'移至区域')+' *<select class="field" id="targetPlace" required>'+opts(places,init[0],'请选择区域')+'</select></label><label><span id="targetTitle">层号或分组 *</span><select id="targetPart" class="field" required></select></label>';
+ if(withPos)html+='<label>'+(fresh?'存放区域':op==='restore'?'恢复到':'移至区域')+' *<select class="field" id="targetPlace" required>'+opts([...places,'＋ 自定义位置'],init[0],'请选择区域')+'</select></label><label><span id="targetTitle">层号或分组 *</span><select id="targetPart" class="field" required></select></label>';
+ if(withPos)html+='<div class="wide" id="customPosition" hidden>'+field('柜子 / 区域名称 *','customPlace','',60,'例如 实验台左侧抽屉柜')+field('层号 / 抽屉 / 具体位置 *','customPart','',60,'例如 第2抽屉、左侧托盘')+'</div>';
  if(fresh)html+='<div class="wide" id="reviewNew" hidden><label><input id="checkNew" type="checkbox"> 我已对照实瓶核对自动填入的字段及位置</label></div>';
  html+='</div><p class="fine">'+(withPos?'请按现场实际位置登记。此处不判断试剂能否同柜。':'')+'正式变更会公开，请勿填入人员姓名或其他私密信息。</p><div id="changeError" role="alert"></div><div class="panelActions">'+cmd(order?'orders':'cancelEdit','取消','','outline')+'<button class="primary" type="submit">'+(op==='use'?'确认耗尽并保存':op==='remove'?'确认撤销并保存':'保存')+'</button></div></form>';
  modal('库存管理',html);stockView='edit';
  if(withPos){
   const fillPlaces=part=>{
-   const idx=places.indexOf($('targetPlace').value);
-   $('targetTitle').textContent=(idx===3?'分组':idx<0?'层号或分组':'层号')+' *';
-   $('targetPart').innerHTML=opts(zones612[idx]||[],part,idx===3?'请选择分组':'请选择层号');
-   $('targetPart').disabled=idx<0;
+   const b=$('targetPlace').value,idx=places.indexOf(b),custom=b==='＋ 自定义位置';
+   $('customPosition').hidden=!custom;
+   for(const k of ['customPlace','customPart']){$(k).required=custom;$(k).disabled=!custom}
+   $('targetPart').required=!custom;$('targetPart').disabled=custom||idx<0;
+   $('targetTitle').textContent='层号 / 分组 / 抽屉 *';
+   const parts=[...new Set([...(zones612[idx]||[]),...stock.history.flatMap(e=>[e.from,e.to]).filter(x=>x?.[0]===b).map(x=>x[1]),...(part?[part]:[])])];
+   $('targetPart').innerHTML=opts([...parts,'＋ 自定义层号 / 抽屉'],part,'请选择具体位置');
+   const changePart=()=>{const own=$('targetPart').value==='＋ 自定义层号 / 抽屉';$('customPosition').hidden=!(custom||own);$('customPlace').closest('label').hidden=!custom;$('customPlace').required=custom;$('customPart').required=custom||own;$('customPart').disabled=!(custom||own)};
+   $('targetPart').onchange=changePart;changePart();
   };
   fillPlaces(init[1]);$('targetPlace').onchange=()=>fillPlaces('');
+
  }
  if(fresh){
   const duplicate=()=>{
@@ -1393,7 +1407,9 @@ function editForm(op,id='',undo=false,previous=null,order=null){
   const d={id:recordId,v:version,op,time:new Date().toISOString(),previous:prev,nonce:randCode()};
   if(!fresh)d.from=from;
   if(withPos){
-   d.to=[$('targetPlace').value,$('targetPart').value];
+   const custom=$('targetPlace').value==='＋ 自定义位置',own=$('targetPart').value==='＋ 自定义层号 / 抽屉';
+   d.to=[custom?$('customPlace').value.trim():$('targetPlace').value,(custom||own)?$('customPart').value.trim():$('targetPart').value];
+   if(d.to.some(x=>x.startsWith('＋ 自定义')))return err('请填写实际位置名称。');
    if(!placement(d.to))return err('请选择完整的目标区域和层号或分组。');
    if(op==='move'&&sameLoc(from,d.to))return err('目标位置与原位置相同，请选择其他位置。');
   }
