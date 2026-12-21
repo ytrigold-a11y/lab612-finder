@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-YYDTIWeLwLABeTPB1J33nP3wxbn5tMpZwe3YPRGvl+s='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-mbDKvobe4+1X1p1gAjOCV6KCCW5J2/qD4Ur9YVzY6tc='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -703,8 +703,7 @@ function sortSet(list,q){
  });
 }
 function showFilters(all){
- if(!showFilters.base)showFilters.base=zones612.slice(0,4).map(x=>x.slice());
- places.splice(4);zones612.splice(0,zones612.length,...showFilters.base.map(x=>x.slice()));
+ places.splice(4);zones612.splice(0,zones612.length,[],[],[],[]);
  const pairs=new Map([...stock.items.values()].map(it=>[JSON.stringify(spot(it.r)),spot(it.r)]));
  for(const e of stock.history)for(const to of [e.from,e.to])if(to)pairs.set(JSON.stringify(to),to);
  for(const e of stock.locations||[]){
@@ -715,17 +714,15 @@ function showFilters(all){
   let i=places.indexOf(b);if(i<0){i=places.push(b)-1;zones612[i]=[]}
   if(!zones612[i].includes(c))zones612[i].push(c);
  }
+ if(zone>=0&&!zones612[zone]?.length){zone=-1;cut=''}
  const counts=places.map((x,i)=>count(filterBy(all,i,'')));
- $('zones').innerHTML=['全部区域',...places].map((s,i)=>'<button data-i="'+(i-1)+'" aria-pressed="'+(zone===i-1)+'" aria-label="'+esc(s)+'，'+(i?counts[i-1]:count(all))+' 条">'+icon(i?(icons[i-1]||'cab'):'all')+esc(s)+'<span>'+(i?counts[i-1]:count(all))+'</span></button>').join('');
+ $('zones').innerHTML=['全部区域',...places].map((s,i)=>'<button data-i="'+(i-1)+'" aria-pressed="'+(zone===i-1)+'" aria-label="'+esc(s)+'，'+(i?counts[i-1]:count(all))+' 条">'+icon(i?(icons[i-1]||'cab'):'all')+esc(s)+'<span>'+(i?counts[i-1]:count(all))+'</span></button>').filter((_,i)=>i===0||zones612[i-1]?.length).join('');
  const shelves=['1层','2层','3层','4层','5层','冷藏上1层','冷藏上2层','冷藏上3层','冷冻1层','篮筐（层号未载）','溶剂','催化相关','电池相关','小框溶剂','小框'];
- const choices=zone===-1?[...new Set([...shelves,...zones612.flat()])]:zones612[zone];
+ const choices=zone===-1?[...new Set(zones612.flat())]:zones612[zone];
  if(!choices.includes(cut))cut='';
  const short=zone===3?'全部分组':zone===-1?'层号 / 分组':'全部层号';
  let opts='<option value="">'+short+'</option>';
- if(zone===-1)for(const [title,a,b] of [['白皮柜',0,5],['冰箱',5,10],['小手套箱分组',10,15]]){
-  opts+='<optgroup label="'+title+'">'+choices.slice(a,b).map(x=>'<option>'+esc(x)+'</option>').join('')+'</optgroup>';
- opts+='<optgroup label="其他位置">'+choices.slice(15).map(x=>'<option>'+esc(x)+'</option>').join('')+'</optgroup>';
- }else opts+=choices.map(x=>'<option>'+esc(x)+'</option>').join('');
+ opts+=choices.map(x=>'<option>'+esc(x)+'</option>').join('');
  $('shelf').innerHTML=opts;
  $('shelf').value=cut;
  $('shelfLabel').classList.toggle('on',!!cut);
@@ -1377,7 +1374,7 @@ function editForm(op,id='',undo=false,previous=null,order=null){
  if(fresh)html+=photoBox().replace('识别瓶签','拍照自动填表').replace('拍一瓶','识别后只填空白项，绿色字段请核对。拍一瓶');
  html+='<form id="changeForm"  autocomplete="off"><div class="formGrid">';
  if(fresh)html+=field('瓶签名称 *','chemName',values.name,160,'按瓶签填写中文名或英文名',true,true)+field('英文名','chemEn',values.en,160,'选填')+field('瓶签 CAS 号','chemCas',values.cas||'',14,'选填，例如 68-12-2')+field('公共别名或简称','chemAlias',values.aliases.join('；'),1800,'多个别名用分号隔开',false,true)+field('包装规格','chemSpec',values.spec||'',80,'选填，例如 500 mL / 瓶',false,true)+bottleKeys.map(k=>field(fields612[k],'new_'+k,values.bottle?.[k]||'',160,k==='qty'?'手填实际余量，例如 2 瓶':'选填')).join('')+'<div class="wide" id="sameName" hidden></div>';
- if(withPos)html+='<label>'+(fresh?'存放区域':op==='restore'?'恢复到':'移至区域')+' *<select class="field" id="targetPlace" required>'+opts([...places,'＋ 自定义位置'],init[0],'请选择区域')+'</select></label><label><span id="targetTitle">层号或分组 *</span><select id="targetPart" class="field" required></select></label>';
+ if(withPos)html+='<label>'+(fresh?'存放区域':op==='restore'?'恢复到':'移至区域')+' *<select class="field" id="targetPlace" required>'+opts([...places.filter((_,i)=>zones612[i]?.length),'＋ 自定义位置'],init[0],'请选择区域')+'</select></label><label><span id="targetTitle">层号或分组 *</span><select id="targetPart" class="field" required></select></label>';
  if(withPos)html+='<div class="wide" id="customPosition" hidden>'+field('柜子 / 区域名称 *','customPlace','',60,'例如 实验台左侧抽屉柜')+field('层号 / 抽屉 / 具体位置 *','customPart','',60,'例如 第2抽屉、左侧托盘')+'</div>';
  if(fresh)html+='<div class="wide" id="reviewNew" hidden><label><input id="checkNew" type="checkbox"> 我已对照实瓶核对自动填入的字段及位置</label></div>';
  html+='</div><p class="fine">'+(withPos?'请按现场实际位置登记。此处不判断试剂能否同柜。':'')+'正式变更会公开，请勿填入人员姓名或其他私密信息。</p><div id="changeError" role="alert"></div><div class="panelActions">'+cmd(order?'orders':'cancelEdit','取消','','outline')+'<button class="primary" type="submit">'+(op==='use'?'确认耗尽并保存':op==='remove'?'确认撤销并保存':'保存')+'</button></div></form>';
@@ -1780,7 +1777,7 @@ async function positionPanel(){
  const built=['里面白皮柜','外面白皮柜','冰箱','小手套箱'],fixed=[['1层','2层','3层','4层','5层'],['1层','2层','3层','4层','5层'],['冷藏上1层','冷藏上2层','冷藏上3层','冷冻1层','篮筐（层号未载）'],['溶剂','催化相关','电池相关','小框溶剂','小框']];
  const groups=[...new Set(book.rows.map(x=>x.to[0]))];const map=[];
  const buttons=(from,n)=>{const i=map.push(from)-1;return '<button type="button" class="outline" data-pos="rename" data-n="'+i+'">改名</button><button type="button" class="outline" data-pos="delete" data-n="'+i+'" '+(n?'disabled':'')+'>删除</button>'};
- modal('存放位置管理',cmd('backHub','← 库存管理')+'<h2>柜子与抽屉</h2><p class="fine">改名会同步更新在用试剂。删除需先搬空。历史记录保留原名称。原有区域与固定层号保留。</p><div id="positionRows">'+groups.map(b=>{const rows=book.rows.filter(r=>r.to[0]===b),n=rows.reduce((n,r)=>n+r.count,0),i=built.indexOf(b);return '<div class="infoBox"><h3>'+esc(b)+' · '+n+' 条</h3>'+(i<0?buttons([b,''],n):'<p class="fine">原有区域</p>')+rows.map(r=>'<div class="record"><b>'+esc(r.to[1])+' · '+r.count+' 条在用</b><div class="kitbar">'+(i<0||!fixed[i].includes(r.to[1])?buttons(r.to,r.count):'<small>固定位置</small>')+'</div></div>').join('')+'</div>'}).join('')+'</div><p id="positionError" role="alert"></p>');
+ modal('存放位置管理',cmd('backHub','← 库存管理')+'<h2>柜子与抽屉</h2><p class="fine">改名会同步更新在用试剂。删除需先搬空。历史记录保留原名称。原有柜子和层号也可改名。</p><div id="positionRows">'+groups.map(b=>{const rows=book.rows.filter(r=>r.to[0]===b),n=rows.reduce((n,r)=>n+r.count,0),i=built.indexOf(b);return '<div class="infoBox"><h3>'+esc(b)+' · '+n+' 条</h3>'+buttons([b,''],n)+rows.map(r=>'<div class="record"><b>'+esc(r.to[1])+' · '+r.count+' 条在用</b><div class="kitbar">'+buttons(r.to,r.count)+'</div></div>').join('')+'</div>'}).join('')+'</div><p id="positionError" role="alert"></p>');
  $('positionRows').onclick=async e=>{
   const button=e.target.closest('[data-pos]');if(!button)return;
   const from=map[+button.dataset.n],action=button.dataset.pos;let name;
