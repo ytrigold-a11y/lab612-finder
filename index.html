@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-TV9JAJElSPcs/QRv9N3byvdKlQnlWzkdx2xtBNr3hGc=' 'sha256-EP/3hIQGd1nEMCigKnLXbQuQ6xcwK7I7WKnsVBC8kos='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-pkNFa4c/m1Xmz0eDz/ck3QBqOGfZtpXvvvZZEkqrZ5E='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -416,6 +416,51 @@ nav button{font-size:12px;gap:3px}
 #reviewNew{padding:12px;background:#eff8f5;border-radius:10px;color:#165749}#reviewNew label{display:flex;flex-direction:row;align-items:center;gap:10px}#checkNew{width:19px;height:19px;flex-shrink:0;accent-color:#00786a}#changeForm{scroll-margin-top:65px}
 #tools612 #methodsBtn{background:#075c55;color:white;border-color:#075c55}#metPreview{max-width:100%;max-height:230px;cursor:zoom-in}#metPreview.large{max-height:none;cursor:zoom-out}#metSteps li{margin:8px 0}.metCard{margin:16px 0;border:1px solid #c7e1dc;padding:14px;border-radius:14px;overflow-wrap:anywhere}.metGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.metGrid label{min-width:0;font-size:13px;color:#415961}.metGrid input{width:100%;padding:8px;margin-top:5px;font-size:16px}.metDose{padding:12px;border-radius:8px;background:#e4f5ef;font-weight:600;color:#095e52}.metLoc{margin-top:10px;font-size:14px}.metHit{border-top:1px solid #deeae8;padding:8px 0}.metHit b{color:#096d60}#methods612{overflow-wrap:anywhere}#methods612 button:disabled{opacity:.5}#methods612 .scanBtns button{min-width:0}
 #orderBox .record{overflow-wrap:anywhere}#orderBox .smallhead{gap:10px}#orderBox button{flex-shrink:0}#orderBox .smallhead input{flex:1;min-width:0}#orderBox .stockTabs{flex-wrap:wrap;display:flex}#orderBox details{font-size:14px;margin-top:8px}#wantMsg{margin:12px 0}#wantOverride{color:#914521;font-size:14px}#wantAgain{width:17px;height:17px}#orderBox[inert]{opacity:.7}.empty button{margin:6px}.methodWant{margin-top:10px}#orderBox .stockActions{flex-wrap:wrap}
+
+/* Mobile-first navigation and reading hierarchy */
+body{background:#f3f7f6;font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif}
+header{box-shadow:0 2px 16px #173f3605}
+.hero{border-radius:24px;box-shadow:0 8px 30px #134e4210}
+#tools612{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
+#tools612 button{justify-content:flex-start;min-height:53px;padding:12px 15px;border-radius:13px;border:1px solid #bcdad3;font-size:15px;background:#ffffffdc;transition:transform .15s,background .15s}
+#tools612 button:hover{background:#f1fbf7;transform:translateY(-1px)}
+#tools612 #methodsBtn{background:#075c55;color:white}
+#tools612 #batchBtn{grid-column:1;grid-row:1}
+#tools612 #favBtn{grid-column:2;grid-row:1}
+#tools612 #methodsBtn{grid-column:1;grid-row:2}
+#tools612 [data-stock=orders]{grid-column:2;grid-row:2}
+#tools612 button:before{content:"";width:7px;height:7px;background:currentColor;opacity:.5;border-radius:50%;flex:none}
+#batchBtn svg{display:none}
+#returnBar{padding:10px 0 0;margin-top:10px;border-top:1px solid #b7dbd2}
+.manageStrip{background:white;border:1px solid #e0eae6;border-radius:14px;padding:12px 15px;margin-top:20px}
+.infoBar{background:transparent;padding-top:14px}
+.infoBar small{color:#6c7e7a;font-size:12px}
+.guideLinks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 20px}
+.guideLinks a{padding:16px;border:1px solid #b9d9d0;border-radius:12px;background:#edf8f3;text-decoration:none;color:#075c55;font-weight:600}
+.guideLinks a small{display:block;font-weight:400;margin-top:5px;color:#526c64}
+@media(max-width:650px){
+ .wrap{width:calc(100% - 28px)}
+ .head{height:62px}
+ .head nav{gap:0}
+ .head nav button{padding:9px 7px;min-height:44px}
+ .hero{margin-top:16px;border-radius:20px}
+ .intro{padding:23px 18px 18px;width:100%}
+ .intro h1{font-size:27px}
+ .intro p{font-size:13px}
+ .art{height:108px;top:0;width:32%;opacity:.65}
+ .intro form{position:relative;z-index:1}
+ #tools612{gap:8px;margin-top:17px}
+ #tools612 button{font-size:14px;padding:11px 12px;min-height:49px}
+ .manageStrip{padding:10px 12px;margin-top:14px}
+ .manageButtons{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+ .manageButtons button,.manageButtons #accessBtn{font-size:13px;padding:7px 3px;min-height:42px}
+ .syncText{font-size:12px}
+ .infoBar{margin-top:0}
+ .infoBar label{font-size:13px}
+ .infoBar select{min-height:42px}
+ .guideLinks{grid-template-columns:1fr}
+}
+@media(max-width:650px){#tools612 button:before{display:none}#tools612 #favBtn{white-space:nowrap;font-size:13px;padding-inline:6px;gap:4px}#tools612 #favBtn svg{width:16px}}
 </style>
 </head>
 <body>
@@ -895,7 +940,7 @@ function aliasPanel(term=''){
 }
 $('my').onclick=()=>aliasPanel();
 $('guide').onclick=()=>modal('使用说明',
- '<h2>查询与库存管理</h2><div class="block"><h3>登记实际变化</h3><p>点击“新增试剂”登记一份新试剂，也可在详情中选“同名新增”。移动或耗尽时，先在药品详情中确认具体编号。耗尽后仅移出对应登记，误操作可在“库存管理 → 已移出”中恢复。最近一次移动可在“变更记录”中移回原位。</p><h3>设备授权与直接保存</h3><p>所有人可查询。点“设备授权”生成设备码，发给管理员。管理员授权后，点“刷新权限”。电脑和手机分开授权，无需注册 GitHub 或腾讯云。</p><p>用原来获授权的浏览器联网即可保存。初始清单在 GitHub，库存变更和设备权限由腾讯云处理。保存成功后其他设备可点“同步库存”或刷新页面查看，设备备注仅管理员可见。</p></div><div class="block"><h3>输入名字，立即看位置</h3><p>支持中英文名、常用缩写、原表文字、CAS 号和记录编号。输入 DMF、三氯甲烷、68-12-2 或 R0241 试试。也可以输入“有没有烧碱”或“DMF 在哪”。英文不区分大小写，支持全角字符、下标和常见分隔符。按 / 聚焦搜索框，按 Esc 清空查询。</p></div>'+
+ '<div class="guideLinks"><a href="guide/" target="_blank" rel="noopener">手机图解说明书 ↗<small>14 页操作图解 · 查询、拍照、归还与采购</small></a><a href="guide/manual.pdf" target="_blank" rel="noopener">下载 PDF 说明书 ↗<small>适合手机阅读和转发给组员</small></a></div><h2>查询与库存管理</h2><div class="block"><h3>登记实际变化</h3><p>点击“新增试剂”登记一份新试剂，也可在详情中选“同名新增”。移动或耗尽时，先在药品详情中确认具体编号。耗尽后仅移出对应登记，误操作可在“库存管理 → 已移出”中恢复。最近一次移动可在“变更记录”中移回原位。</p><h3>设备授权与直接保存</h3><p>所有人可查询。点“设备授权”生成设备码，发给管理员。管理员授权后，点“刷新权限”。电脑和手机分开授权，无需注册 GitHub 或腾讯云。</p><p>用原来获授权的浏览器联网即可保存。初始清单在 GitHub，库存变更和设备权限由腾讯云处理。保存成功后其他设备可点“同步库存”或刷新页面查看，设备备注仅管理员可见。</p></div><div class="block"><h3>输入名字，立即看位置</h3><p>支持中英文名、常用缩写、原表文字、CAS 号和记录编号。输入 DMF、三氯甲烷、68-12-2 或 R0241 试试。也可以输入“有没有烧碱”或“DMF 在哪”。英文不区分大小写，支持全角字符、下标和常见分隔符。按 / 聚焦搜索框，按 Esc 清空查询。</p></div>'+
  '<div class="block"><h3>分清登记和库存</h3><p>“有登记”表示完整匹配到清单条目。未查到时，可以试试别名或更短的关键词。相关名称、同分异构体、不同水合物和混合溶液请分别核对。别名可能有多种含义，不能用于确认试剂身份。</p><p>区域旁的数字包含待核对和部分匹配的记录。同一名称下按位置列出登记，×2 表示同一位置有两条记录。点击一行可查看各条原文和来源。小手套箱按分组展示，没有登记层号。库存量均待现场核实。</p></div>'+
  '<div class="block"><h3>保存实验室的叫法</h3><p>在药品详情底部添加别名，下次就能用它查询。'+localTip()+'导入只会添加能够对应到本清单的新别名。</p></div>'+
  '<div class="block"><h3>数据与核对范围</h3><p>网站以实验室整合表中的 932 条记录为起点，叠加已发布的库存变更。网页和 Excel 各自独立，不会自动相互改写。查询在浏览器中完成，自定义别名只保存在当前浏览器。</p>'+
