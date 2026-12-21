@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-8alpmmGWSg82PcDRprVZk+KNabRNQKWK5FzKUr1qpAI='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-S/h7/+Me0Xzi4rg9gHIwbK/FXIK2zpoo5dl5gRs5KMQ='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -464,6 +464,7 @@ header{box-shadow:0 2px 16px #173f3605}
 #customPosition{padding:12px;border:1px solid #b9d9d0;border-radius:10px;background:#edf8f3}#customPosition label{display:block;margin:6px 0}#customPosition input{width:100%}#zones{flex-wrap:wrap}
 .batchSelect{display:flex;align-items:center;gap:8px;margin-top:18px;color:#075c55;font-weight:600}.batchSelect input{width:20px;height:20px;accent-color:#00786a}#batchActions{margin:14px 0}.batchTable{width:100%;border-collapse:collapse;font-size:13px}.batchTable th,.batchTable td{padding:10px;border-bottom:1px solid #d4e3dd;text-align:left;min-width:110px}.batchTable small{display:block;color:#60756e}#batchError{color:#a33321;margin:12px 0}
 #batchPaste{display:block;width:100%;height:auto;min-height:170px;font-size:14px;font-family:Consolas,monospace;resize:vertical}
+#members .smallhead{flex-wrap:wrap}#members b{overflow-wrap:anywhere}#auditRows{overflow-wrap:anywhere}#auditRows .smallhead{flex-wrap:wrap;gap:6px}
 </style>
 </head>
 <body>
@@ -1067,7 +1068,7 @@ function keyStore(action='get',value=null){
 async function shortCode(pub){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',binary64(pub))).slice(0,12),v=>v.toString(16).padStart(2,'0')).join('')}
 const feedback={
  purchase:'请检查名称、规格和需求量，不要填写联系方式。',purchaseChanged:'此需求已更新，请刷新采购清单后核对。',purchaseDuplicate:'已有相同需求，请刷新后核对。',purchaseRole:'仅管理员可修改此进度。',
- time:'设备时间异常，请重新连接。',denied:'这台设备没有写入权限，或权限已被撤销。请联系管理员。',signature:'无法验证设备签名，请检查授权文件。',change:'登记未通过校验，请检查瓶签内容、编号和位置。',device:'请核对设备码和备注。',conflict:'该编号已有变更，请同步后按最新登记重新操作。','device-change':'设备权限已改变，请刷新成员列表后核对。',unknown:'尚未确认 GitHub 收到变更，请先同步并检查变更记录。',server:'库存后台暂时不可用，请稍后重试。'
+ time:'设备时间异常，请重新连接。',denied:'这台设备没有写入权限，或权限已被撤销。请联系管理员。',signature:'无法验证设备签名，请检查授权文件。',change:'登记未通过校验，请检查瓶签内容、编号和位置。',device:'请核对设备码和备注。',audit:'记录范围已变化，请重新打开追溯页面。',conflict:'该编号已有变更，请同步后按最新登记重新操作。','device-change':'设备权限已改变，请刷新成员列表后核对。',unknown:'尚未确认 GitHub 收到变更，请先同步并检查变更记录。',server:'库存后台暂时不可用，请稍后重试。'
 };
 async function sendLab(op,data={},who=device,retry=true){
  if(!who)throw Error('请先完成设备授权。');
@@ -1120,8 +1121,8 @@ function authPanel(hint=''){
   else html+='<div class="panelActions">'+cmd('makeCode','生成设备码','','primary')+'</div>';
  }
  if(admin&&live){
-  html+='<form id="grantForm" autocomplete="off"><div class="formGrid">'+field('成员的设备码','memberCode','',60,'粘贴成员发来的设备码',true,true)+field('设备备注 · 仅管理员可见','memberLabel','',36,'例如 小林的手机',true,true)+'</div><button type="submit" class="primary">授权此设备</button></form><div id="labInvite"></div><div class="smallhead memberHead"><h3>已登记设备</h3>'+cmd('refreshRole','刷新列表')+'</div><div id="members">';
-  html+=devices.map(x=>'<div class="record"><div class="smallhead"><b>'+esc(x.label)+'</b>'+cmd(x.enabled?'revoke':'enable',x.enabled?'撤销权限':'重新授权',x.code,x.enabled?'mini danger':'mini')+'</div><div class="source">'+fmtCode(x.code)+'</div><div class="source">'+(x.enabled?'已授权':'已撤销')+' · '+stamp(x.changed)+'</div></div>').join('')||'<p class="fine">还没有授权设备。</p>';
+  html+='<form id="grantForm" autocomplete="off"><div class="formGrid">'+field('成员的设备码','memberCode','',60,'粘贴成员发来的设备码',true,true)+field('成员称呼 / 设备备注 · 仅管理员可见','memberLabel','',36,'例如 小林的手机',true,true)+'</div><button type="submit" class="primary">授权此设备</button></form><div id="labInvite"></div><div class="smallhead memberHead"><h3>已登记设备</h3>'+cmd('refreshRole','刷新列表')+'</div><div id="members">';
+  html+=devices.map(x=>'<div class="record"><div class="smallhead"><b>'+esc(x.label)+'</b>'+cmd(x.enabled?'revoke':'enable',x.enabled?'撤销权限':'重新授权',x.code,x.enabled?'mini danger':'mini')+cmd('renameMember','修改备注',x.code,'mini')+'</div><div class="source">'+fmtCode(x.code)+'</div><div class="source">'+(x.enabled?'已授权':'已撤销')+' · '+stamp(x.changed)+'</div></div>').join('')||'<p class="fine">还没有授权设备。</p>';
   html+='</div>';
  }
  html+='<div id="linkError" role="alert"></div>';
@@ -1185,6 +1186,12 @@ async function routeAccess(task,id,btn){
   }else if(task==='forget'){
    if(!confirm('清除后，成员需重新授权，管理员需重新导入文件。确定清除当前浏览器的授权？'))return;
    await keyStore('delete');device=null;verified='viewer';live=false;deviceCode='';revision=0;devices=[];updateStatus();authPanel('已清除本机授权。');
+  }else if(task==='renameMember'){
+   const member=devices.find(x=>x.code===id);if(!member)throw Error('请刷新成员列表。');
+   const label=prompt('成员称呼 / 设备备注（仅管理员可见，最多36字）',member.label);if(label===null)return;
+   if(!label.trim()||label.trim().length>36)throw Error('请填写1至36字的备注。');
+   devices=(await sendLab('renameDevice',{code:id,label:label.trim(),changed:member.changed})).devices;
+   if(panel.open&&stockView==='auth')authPanel('已更新成员备注，原有权限保持有效。');
   }else if(task==='revoke'||task==='enable'){
    const r=devices.find(x=>x.code===id);if(!r||!confirm((task==='revoke'?'撤销':'重新授予')+'「'+r.label+'」的库存修改权限？'))return;
    devices=(await sendLab(task==='revoke'?'revoke':'grant',{code:id,label:r.label,rev:r.revision})).devices;
@@ -1337,7 +1344,7 @@ function hub(mode='active',filter=''){
  stockView='hub';returnView=mode;hubSearch=filter;
  const archive=stock.archived.length;
  const tabs=[['active','在用',stock.items.size-archive],['bin','已移出',archive],['history','变更记录',stock.history.length]];
- modal('库存管理',(verified==='admin'?cmd('positions','存放位置管理','','outline'):'')+'<div class="smallhead"><h2>试剂登记</h2>'+cmd('add','＋ 新增试剂','','primary')+'</div><p class="fine">所有人可查询。已授权的设备可直接保存。请按编号选择登记。</p><div class="stockTabs">'+tabs.map(([id,name,n])=>'<button data-stock="tab" data-mode="'+id+'" aria-pressed="'+(id===mode)+'">'+name+' <b>'+n+'</b></button>').join('')+'</div><input class="field" type="search" id="manageFind" aria-label="筛选登记" placeholder="按名称、别名、CAS、位置或编号查找" value="'+esc(filter)+'"><div class="smallhead"><p class="fine" id="matchCount"></p>'+cmd('sync','刷新库存')+'</div><div id="manageList"></div><div class="bottom"><button class="outline" id="moreManage">继续显示</button></div>');
+ modal('库存管理',(verified==='admin'?cmd('positions','存放位置管理','','outline')+cmd('audit','操作人追溯','','outline'):'')+'<div class="smallhead"><h2>试剂登记</h2>'+cmd('add','＋ 新增试剂','','primary')+'</div><p class="fine">所有人可查询。已授权的设备可直接保存。请按编号选择登记。</p><div class="stockTabs">'+tabs.map(([id,name,n])=>'<button data-stock="tab" data-mode="'+id+'" aria-pressed="'+(id===mode)+'">'+name+' <b>'+n+'</b></button>').join('')+'</div><input class="field" type="search" id="manageFind" aria-label="筛选登记" placeholder="按名称、别名、CAS、位置或编号查找" value="'+esc(filter)+'"><div class="smallhead"><p class="fine" id="matchCount"></p>'+cmd('sync','刷新库存')+'</div><div id="manageList"></div><div class="bottom"><button class="outline" id="moreManage">继续显示</button></div>');
  let max=20;const selected=new Set();
  const bar=document.createElement('div');bar.className='kitbar';bar.id='batchActions';
  if(mode==='active'&&verified!=='viewer'){$('manageFind').before(bar)}
@@ -1856,10 +1863,45 @@ function batchPanel(kind,ids=[]){
  };
 }
 
+async function auditPanel(recordId=''){
+ if(verified!=='admin')return authPanel('请使用管理员设备查看操作人追溯。');
+ modal('操作人追溯','<p>正在读取记录…</p>');stockView='audit';
+ let rows=[],next,loading=false;
+ const labels={save:'库存变更',batch:'批量操作',locations:'位置管理',purchase:'采购进度',grant:'授权设备',revoke:'撤销权限',renameDevice:'修改成员备注',move:'移动试剂',add:'新增试剂',info:'补录资料',use:'耗尽',remove:'撤销登记',restore:'恢复登记',location:'位置管理'};
+ const render=()=>{
+  modal('操作人追溯',cmd('backHub','← 库存管理')+'<h2>操作人、时间与变更</h2><p class="fine">仅管理员可见。新记录保留当时的设备备注；旧记录按现有设备备注回查。共用设备无法区分实际使用人。</p><label>查找操作人、药品、编号或位置<input class="field" id="auditFind" maxlength="160" value="'+esc(recordId)+'" placeholder="例如 小林、R0001、抽屉"></label><label>操作类型 <select id="auditKind" class="field"><option value="">全部操作</option><option value="batch">批量新增 / 移动</option><option value="move">移动</option><option value="add">新增</option><option value="info">补录资料</option><option value="use">耗尽</option><option value="restore">恢复</option><option value="remove">撤销登记</option><option value="locations">位置管理</option><option value="device">授权及成员备注</option></select></label><p id="auditCount" class="fine"></p><div id="auditRows"></div><button class="outline" id="auditMore">加载较早记录</button><div id="auditError" role="alert"></div>');
+  stockView='audit';$('auditMore').hidden=next===null;$('auditMore').onclick=()=>load();
+  const draw=()=>{
+   const q=norm($('auditFind').value),kind=$('auditKind').value;
+   const selected=rows.filter(r=>(!kind||(kind==='device'?['grant','revoke','renameDevice'].includes(r.kind):r.kind===kind||r.events.some(e=>e.op===kind)))&&(!q||norm([r.actor,r.current,r.code,r.detail?.label,...r.events.map(e=>[e.id,e.name,stock.items.get(e.id)?.g.name,e.op,e.from?.join(' '),e.to?.join(' '),JSON.stringify(e.fields||{}),JSON.stringify(e.targets||[]),e.phase].join(' '))].join(' ')).includes(q)));
+   $('auditCount').textContent='已加载 '+rows.length+' 批 · 当前匹配 '+selected.length+' 批（筛选范围为已加载记录）';
+   $('auditRows').innerHTML=selected.map(r=>'<article class="infoBox"><div class="smallhead"><h3>'+esc(r.actor)+'</h3><b>'+esc((labels[r.kind]||'操作记录')+(r.kind==='batch'?' · '+r.events.length+' 条':''))+'</b></div><p class="source">'+stamp(r.time)+' · 北京时间</p><p class="fine">'+(r.snapshot?'操作时备注已留存':'历史回查 · 使用当前设备备注')+' · 设备尾号 '+esc((r.code||'').slice(-6))+(r.current&&r.current!==r.actor?' · 当前备注 '+esc(r.current):'')+'</p>'+(r.detail?'<p>成员设备尾号 '+esc(r.detail.code.slice(-6))+' · '+esc(r.detail.label)+'</p>':'')+r.events.map(e=>{
+    if(e.op==='location')return '<div class="record"><b>位置'+(e.action==='delete'?'删除':'改名')+'</b><p>'+esc(e.from.filter(Boolean).join(' · '))+(e.targets?.length?' → '+e.targets.map(t=>esc(t.join(' · '))).join('、'):'')+'</p></div>';
+    if(e.op==='purchase')return '<div class="record"><b>采购进度</b><p>'+esc(e.name||'采购需求')+' · '+esc(orderLabels[e.phase]||e.phase)+'</p></div>';
+    const item=stock.items.get(e.id);
+    return '<div class="record"><b>'+esc(item?.g.name||e.name||e.id)+' · '+esc(e.id)+'</b><p>'+esc(actionText[e.op]||e.op)+'</p>'+(e.from?'<p>原位置　'+asLocation(e.from)+'</p>':'')+(e.to?'<p>目标位置　'+asLocation(e.to)+'</p>':'')+(e.fields?infoList(e.fields):'')+(e.op==='add'?'<p>CAS　'+esc(e.cas||'待补充')+' · '+esc([e.spec,e.bottle?.qty].filter(Boolean).join(' · '))+'</p>':'')+(item?cmd('view','查看登记',e.id):'')+'</div>';
+   }).join('')+'</article>').join('')||'<p class="fine">已加载记录中没有匹配项，可继续加载较早记录。</p>';
+  };
+  $('auditFind').oninput=$('auditKind').onchange=draw;draw()
+ };
+ const load=async()=>{
+  if(loading)return;loading=true;
+  const q=$('auditFind')?.value||recordId,k=$('auditKind')?.value||'';
+  try{
+   const result=await sendLab('audit',next===undefined?{}:{before:next});
+   if(!panel.open||stockView!=='audit')return;
+   rows.push(...result.rows);next=result.next;recordId=q;render();$('auditKind').value=k;$('auditKind').dispatchEvent(new Event('change'));
+  }catch{if(panel.open&&stockView==='audit'){if(!$('auditError')){render()}$('auditError').textContent='读取失败，请重新打开或重试。'}}
+  finally{loading=false}
+ };
+ await load()
+}
+
 function routeStock(e){
  const btn=e.target.closest('[data-stock]');if(!btn)return;
  const {stock:task,id,mode}=btn.dataset;
  const it=stock.items.get(id);
+ if(task==='audit')return auditPanel(id||'');
  if(task==='batchAdd')return batchPanel('add');
  if(task==='positions')return positionPanel();
  if(task==='orders')return purchases();
@@ -1867,8 +1909,8 @@ function routeStock(e){
  if(task==='info')return editInfo(it);
  if(task==='sync')return syncStock(true);
  if(task==='manager'){hub('active',$('query').value? qData($('query').value).raw:'');syncStock();return}
- if(['access','invite','makeCode','loop','copyCode','refreshRole','forget','enable','revoke'].includes(task))return routeAccess(task,id,btn);
- if(task==='tab'){hub(mode);return}
+ if(['access','invite','makeCode','loop','copyCode','refreshRole','forget','enable','revoke','renameMember'].includes(task))return routeAccess(task,id,btn);
+ if(task==='tab'){if(mode==='history'&&verified==='admin')return auditPanel();hub(mode);return}
 
  if(task==='binMatch'){hub('bin',qData($('query').value).raw);return}
  if(task==='bin'){hub('bin',id||'');return}
