@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-S/h7/+Me0Xzi4rg9gHIwbK/FXIK2zpoo5dl5gRs5KMQ='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-fOkBgrl3OKGC+Qwehmuav8TKWK9a3rLHrmCMwuRye2Y='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -465,6 +465,7 @@ header{box-shadow:0 2px 16px #173f3605}
 .batchSelect{display:flex;align-items:center;gap:8px;margin-top:18px;color:#075c55;font-weight:600}.batchSelect input{width:20px;height:20px;accent-color:#00786a}#batchActions{margin:14px 0}.batchTable{width:100%;border-collapse:collapse;font-size:13px}.batchTable th,.batchTable td{padding:10px;border-bottom:1px solid #d4e3dd;text-align:left;min-width:110px}.batchTable small{display:block;color:#60756e}#batchError{color:#a33321;margin:12px 0}
 #batchPaste{display:block;width:100%;height:auto;min-height:170px;font-size:14px;font-family:Consolas,monospace;resize:vertical}
 #members .smallhead{flex-wrap:wrap}#members b{overflow-wrap:anywhere}#auditRows{overflow-wrap:anywhere}#auditRows .smallhead{flex-wrap:wrap;gap:6px}
+.auditDetails summary{color:#08786b;cursor:pointer;padding:8px 0;font-size:13px}.auditDetails[open]{border-top:1px solid #dce7e2;margin-top:10px}
 </style>
 </head>
 <body>
@@ -1875,12 +1876,23 @@ async function auditPanel(recordId=''){
    const q=norm($('auditFind').value),kind=$('auditKind').value;
    const selected=rows.filter(r=>(!kind||(kind==='device'?['grant','revoke','renameDevice'].includes(r.kind):r.kind===kind||r.events.some(e=>e.op===kind)))&&(!q||norm([r.actor,r.current,r.code,r.detail?.label,...r.events.map(e=>[e.id,e.name,stock.items.get(e.id)?.g.name,e.op,e.from?.join(' '),e.to?.join(' '),JSON.stringify(e.fields||{}),JSON.stringify(e.targets||[]),e.phase].join(' '))].join(' ')).includes(q)));
    $('auditCount').textContent='已加载 '+rows.length+' 批 · 当前匹配 '+selected.length+' 批（筛选范围为已加载记录）';
-   $('auditRows').innerHTML=selected.map(r=>'<article class="infoBox"><div class="smallhead"><h3>'+esc(r.actor)+'</h3><b>'+esc((labels[r.kind]||'操作记录')+(r.kind==='batch'?' · '+r.events.length+' 条':''))+'</b></div><p class="source">'+stamp(r.time)+' · 北京时间</p><p class="fine">'+(r.snapshot?'操作时备注已留存':'历史回查 · 使用当前设备备注')+' · 设备尾号 '+esc((r.code||'').slice(-6))+(r.current&&r.current!==r.actor?' · 当前备注 '+esc(r.current):'')+'</p>'+(r.detail?'<p>成员设备尾号 '+esc(r.detail.code.slice(-6))+' · '+esc(r.detail.label)+'</p>':'')+r.events.map(e=>{
-    if(e.op==='location')return '<div class="record"><b>位置'+(e.action==='delete'?'删除':'改名')+'</b><p>'+esc(e.from.filter(Boolean).join(' · '))+(e.targets?.length?' → '+e.targets.map(t=>esc(t.join(' · '))).join('、'):'')+'</p></div>';
-    if(e.op==='purchase')return '<div class="record"><b>采购进度</b><p>'+esc(e.name||'采购需求')+' · '+esc(orderLabels[e.phase]||e.phase)+'</p></div>';
+
+   const detail=e=>{
+    if(e.op==='location')return '<p>'+esc(e.action==='delete'?'删除位置':'位置改名')+'　'+esc(e.from.filter(Boolean).join(' · '))+(e.targets?.length?' → '+[...new Set(e.targets.map(t=>t.join(' · ')))].map(esc).join('、'):'')+'</p>';
+    if(e.op==='purchase')return '<p>采购进度　'+esc(e.name||'采购需求')+' · '+esc(orderLabels[e.phase]||e.phase)+'</p>';
     const item=stock.items.get(e.id);
     return '<div class="record"><b>'+esc(item?.g.name||e.name||e.id)+' · '+esc(e.id)+'</b><p>'+esc(actionText[e.op]||e.op)+'</p>'+(e.from?'<p>原位置　'+asLocation(e.from)+'</p>':'')+(e.to?'<p>目标位置　'+asLocation(e.to)+'</p>':'')+(e.fields?infoList(e.fields):'')+(e.op==='add'?'<p>CAS　'+esc(e.cas||'待补充')+' · '+esc([e.spec,e.bottle?.qty].filter(Boolean).join(' · '))+'</p>':'')+(item?cmd('view','查看登记',e.id):'')+'</div>';
-   }).join('')+'</article>').join('')||'<p class="fine">已加载记录中没有匹配项，可继续加载较早记录。</p>';
+   };
+   $('auditRows').innerHTML=selected.map(r=>{
+    const location=r.events.find(e=>e.op==='location'),items=r.events.filter(e=>e.id);
+    let summary='';
+    if(location)summary=(location.action==='delete'?'删除位置':'位置改名')+' · '+location.from.filter(Boolean).join(' · ')+(items.length?' · 更新 '+items.length+' 条登记':'');
+    else if(r.kind==='batch')summary='批量'+(items[0]?.op==='add'?'新增':'移动')+' '+items.length+' 条登记';
+    else if(items.length===1){const e=items[0];summary=(actionText[e.op]||e.op)+' · '+(stock.items.get(e.id)?.g.name||e.name||e.id)+' · '+e.id}
+    else summary=labels[r.kind]||'操作记录';
+    return '<article class="infoBox"><div class="smallhead"><h3>'+esc(r.actor)+'</h3><span class="source">'+stamp(r.time)+'</span></div><p style="margin:8px 0">'+esc(summary)+'</p>'+(r.detail?'<p>'+esc(r.detail.label)+'</p>':'')+'<details class="auditDetails"><summary>查看操作详情</summary><p class="fine">'+(r.snapshot?'操作时备注已留存':'历史回查 · 使用当前设备备注')+' · 设备尾号 '+esc((r.code||'').slice(-6))+(r.current&&r.current!==r.actor?' · 当前备注 '+esc(r.current):'')+'</p>'+r.events.map(detail).join('')+'</details></article>';
+   }).join('')||'<p class="fine">已加载记录中没有匹配项，可继续加载较早记录。</p>';
+
   };
   $('auditFind').oninput=$('auditKind').onchange=draw;draw()
  };
