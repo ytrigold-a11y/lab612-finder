@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-fOkBgrl3OKGC+Qwehmuav8TKWK9a3rLHrmCMwuRye2Y='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-cuGSb0v1Oxy8TbsfYH/eZwCfgZJqg8+dQc2dbiFZ8fA='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -466,6 +466,7 @@ header{box-shadow:0 2px 16px #173f3605}
 #batchPaste{display:block;width:100%;height:auto;min-height:170px;font-size:14px;font-family:Consolas,monospace;resize:vertical}
 #members .smallhead{flex-wrap:wrap}#members b{overflow-wrap:anywhere}#auditRows{overflow-wrap:anywhere}#auditRows .smallhead{flex-wrap:wrap;gap:6px}
 .auditDetails summary{color:#08786b;cursor:pointer;padding:8px 0;font-size:13px}.auditDetails[open]{border-top:1px solid #dce7e2;margin-top:10px}
+#recipeTerms{display:block;width:100%;height:auto;min-height:150px}#workBody h2{margin:16px 0 8px}#workBody .field{width:100%;margin:6px 0 12px}#tools612 [data-stock=workTemplates],#tools612 [data-stock=workLoans]{background:#edf8f3}#workError{color:#a33321}
 </style>
 </head>
 <body>
@@ -533,7 +534,7 @@ header{box-shadow:0 2px 16px #173f3605}
 <button type="submit" class="primary">查询</button>
 </form>
 <div id="examples"><span>试试别名</span><button>DMF</button><button>烧碱</button><button>三氯甲烷</button><button>LiTFSI</button></div>
-<div id="tools612"><button data-stock="orders">缺药与采购</button><button id="methodsBtn">论文试剂助手</button><button id="batchBtn" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>批量查询</button><button id="favBtn" aria-pressed="false">我的常用试剂</button></div>
+<div id="tools612"><button data-stock="workTemplates">实验备料清单</button><button data-stock="workLoans">共享取用记录</button><button data-stock="orders">缺药与采购</button><button id="methodsBtn">论文试剂助手</button><button id="batchBtn" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>批量查询</button><button id="favBtn" aria-pressed="false">我的常用试剂</button></div>
 <div id="returnBar"><label>当前清单 <select id="returnWho" aria-label="切换个人清单"></select></label><button id="review612">归还提醒</button></div><div id="returnWarn" role="status" hidden></div>
 </div></section>
 <section id="kit" hidden>
@@ -1068,7 +1069,7 @@ function keyStore(action='get',value=null){
 }
 async function shortCode(pub){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',binary64(pub))).slice(0,12),v=>v.toString(16).padStart(2,'0')).join('')}
 const feedback={
- purchase:'请检查名称、规格和需求量，不要填写联系方式。',purchaseChanged:'此需求已更新，请刷新采购清单后核对。',purchaseDuplicate:'已有相同需求，请刷新后核对。',purchaseRole:'仅管理员可修改此进度。',
+ workChanged:'记录已变化，请刷新后重试。',alreadyTaken:'这条试剂已登记取出，请刷新查看取用记录。',workRole:'只有原登记设备或管理员可修改此记录。',labwork:'请核对称呼、实验名称和清单内容。',purchase:'请检查名称、规格和需求量，不要填写联系方式。',purchaseChanged:'此需求已更新，请刷新采购清单后核对。',purchaseDuplicate:'已有相同需求，请刷新后核对。',purchaseRole:'仅管理员可修改此进度。',
  time:'设备时间异常，请重新连接。',denied:'这台设备没有写入权限，或权限已被撤销。请联系管理员。',signature:'无法验证设备签名，请检查授权文件。',change:'登记未通过校验，请检查瓶签内容、编号和位置。',device:'请核对设备码和备注。',audit:'记录范围已变化，请重新打开追溯页面。',conflict:'该编号已有变更，请同步后按最新登记重新操作。','device-change':'设备权限已改变，请刷新成员列表后核对。',unknown:'尚未确认 GitHub 收到变更，请先同步并检查变更记录。',server:'库存后台暂时不可用，请稍后重试。'
 };
 async function sendLab(op,data={},who=device,retry=true){
@@ -1868,17 +1869,19 @@ async function auditPanel(recordId=''){
  if(verified!=='admin')return authPanel('请使用管理员设备查看操作人追溯。');
  modal('操作人追溯','<p>正在读取记录…</p>');stockView='audit';
  let rows=[],next,loading=false;
- const labels={save:'库存变更',batch:'批量操作',locations:'位置管理',purchase:'采购进度',grant:'授权设备',revoke:'撤销权限',renameDevice:'修改成员备注',move:'移动试剂',add:'新增试剂',info:'补录资料',use:'耗尽',remove:'撤销登记',restore:'恢复登记',location:'位置管理'};
+ const labels={labwork:'实验备料与共享取用',template:'备料清单',loan:'共享取用',save:'库存变更',batch:'批量操作',locations:'位置管理',purchase:'采购进度',grant:'授权设备',revoke:'撤销权限',renameDevice:'修改成员备注',move:'移动试剂',add:'新增试剂',info:'补录资料',use:'耗尽',remove:'撤销登记',restore:'恢复登记',location:'位置管理'};
  const render=()=>{
   modal('操作人追溯',cmd('backHub','← 库存管理')+'<h2>操作人、时间与变更</h2><p class="fine">仅管理员可见。新记录保留当时的设备备注；旧记录按现有设备备注回查。共用设备无法区分实际使用人。</p><label>查找操作人、药品、编号或位置<input class="field" id="auditFind" maxlength="160" value="'+esc(recordId)+'" placeholder="例如 小林、R0001、抽屉"></label><label>操作类型 <select id="auditKind" class="field"><option value="">全部操作</option><option value="batch">批量新增 / 移动</option><option value="move">移动</option><option value="add">新增</option><option value="info">补录资料</option><option value="use">耗尽</option><option value="restore">恢复</option><option value="remove">撤销登记</option><option value="locations">位置管理</option><option value="device">授权及成员备注</option></select></label><p id="auditCount" class="fine"></p><div id="auditRows"></div><button class="outline" id="auditMore">加载较早记录</button><div id="auditError" role="alert"></div>');
   stockView='audit';$('auditMore').hidden=next===null;$('auditMore').onclick=()=>load();
   const draw=()=>{
    const q=norm($('auditFind').value),kind=$('auditKind').value;
-   const selected=rows.filter(r=>(!kind||(kind==='device'?['grant','revoke','renameDevice'].includes(r.kind):r.kind===kind||r.events.some(e=>e.op===kind)))&&(!q||norm([r.actor,r.current,r.code,r.detail?.label,...r.events.map(e=>[e.id,e.name,stock.items.get(e.id)?.g.name,e.op,e.from?.join(' '),e.to?.join(' '),JSON.stringify(e.fields||{}),JSON.stringify(e.targets||[]),e.phase].join(' '))].join(' ')).includes(q)));
+   const selected=rows.filter(r=>(!kind||(kind==='device'?['grant','revoke','renameDevice'].includes(r.kind):r.kind===kind||r.events.some(e=>e.op===kind)))&&(!q||norm([r.actor,r.current,r.code,r.detail?.label,...r.events.map(e=>[e.id,e.name,e.title,e.borrower,stock.items.get(e.id)?.g.name,stock.items.get(e.item)?.g.name,e.op,e.from?.join(' '),e.to?.join(' '),JSON.stringify(e.fields||{}),JSON.stringify(e.targets||[]),e.phase].join(' '))].join(' ')).includes(q)));
    $('auditCount').textContent='已加载 '+rows.length+' 批 · 当前匹配 '+selected.length+' 批（筛选范围为已加载记录）';
 
    const detail=e=>{
     if(e.op==='location')return '<p>'+esc(e.action==='delete'?'删除位置':'位置改名')+'　'+esc(e.from.filter(Boolean).join(' · '))+(e.targets?.length?' → '+[...new Set(e.targets.map(t=>t.join(' · ')))].map(esc).join('、'):'')+'</p>';
+    if(e.op==='template')return '<p>备料清单　'+esc(e.title)+' · '+(e.deleted?'已删除':'已保存')+'</p>';
+    if(e.op==='loan')return '<p>共享取用　'+esc(stock.items.get(e.item)?.g.name||e.item)+' · '+esc(e.borrower)+' · '+(e.phase==='out'?'取出':'归还')+'</p>';
     if(e.op==='purchase')return '<p>采购进度　'+esc(e.name||'采购需求')+' · '+esc(orderLabels[e.phase]||e.phase)+'</p>';
     const item=stock.items.get(e.id);
     return '<div class="record"><b>'+esc(item?.g.name||e.name||e.id)+' · '+esc(e.id)+'</b><p>'+esc(actionText[e.op]||e.op)+'</p>'+(e.from?'<p>原位置　'+asLocation(e.from)+'</p>':'')+(e.to?'<p>目标位置　'+asLocation(e.to)+'</p>':'')+(e.fields?infoList(e.fields):'')+(e.op==='add'?'<p>CAS　'+esc(e.cas||'待补充')+' · '+esc([e.spec,e.bottle?.qty].filter(Boolean).join(' · '))+'</p>':'')+(item?cmd('view','查看登记',e.id):'')+'</div>';
@@ -1888,6 +1891,7 @@ async function auditPanel(recordId=''){
     let summary='';
     if(location)summary=(location.action==='delete'?'删除位置':'位置改名')+' · '+location.from.filter(Boolean).join(' · ')+(items.length?' · 更新 '+items.length+' 条登记':'');
     else if(r.kind==='batch')summary='批量'+(items[0]?.op==='add'?'新增':'移动')+' '+items.length+' 条登记';
+    else if(r.kind==='labwork')summary=r.events.map(e=>e.op==='template'?'备料清单 · '+e.title:e.op==='loan'?(e.phase==='out'?'登记取出':'登记归还')+' · '+(stock.items.get(e.item)?.g.name||e.item):'实验协作').join('；');
     else if(items.length===1){const e=items[0];summary=(actionText[e.op]||e.op)+' · '+(stock.items.get(e.id)?.g.name||e.name||e.id)+' · '+e.id}
     else summary=labels[r.kind]||'操作记录';
     return '<article class="infoBox"><div class="smallhead"><h3>'+esc(r.actor)+'</h3><span class="source">'+stamp(r.time)+'</span></div><p style="margin:8px 0">'+esc(summary)+'</p>'+(r.detail?'<p>'+esc(r.detail.label)+'</p>':'')+'<details class="auditDetails"><summary>查看操作详情</summary><p class="fine">'+(r.snapshot?'操作时备注已留存':'历史回查 · 使用当前设备备注')+' · 设备尾号 '+esc((r.code||'').slice(-6))+(r.current&&r.current!==r.actor?' · 当前备注 '+esc(r.current):'')+'</p>'+r.events.map(detail).join('')+'</details></article>';
@@ -1909,10 +1913,72 @@ async function auditPanel(recordId=''){
  await load()
 }
 
+async function labWorkPanel(tab='templates',itemId=''){
+ if(verified==='viewer'||!device||!live)return authPanel('实验备料和共享取用需要设备授权。');
+ modal(tab==='templates'?'实验备料清单':'全组共享取用','<p>正在同步…</p>');stockView='labwork';
+ await syncStock();
+ let data;
+ try{data=await sendLab('labwork',{action:'list'})}catch(e){modal('实验协作','<p>'+esc(e.message)+'</p>');return}
+ const render=()=>{
+  modal(tab==='templates'?'实验备料清单':'全组共享取用','<div class="kitbar">'+cmd('workTemplates','实验备料清单','','outline')+cmd('workLoans','共享取用','','outline')+cmd(tab==='templates'?'workTemplates':'workLoans','刷新','','outline')+'</div><div id="workBody"></div><p id="workError" role="alert"></p>');stockView='labwork';
+  const box=$('workBody');
+  if(tab==='templates'){
+   box.innerHTML='<h2>常用实验备料清单</h2><p class="fine">授权成员共享，可跨设备查看。创建者和管理员可修改或删除。</p><button class="primary" id="newRecipe">＋ 新建备料清单</button><div id="recipeEditor"></div>'+data.templates.map(t=>'<article class="infoBox"><h3>'+esc(t.title)+'</h3><p class="fine">'+t.terms.length+' 项 · '+stamp(t.time)+'</p><p>'+t.terms.slice(0,5).map(esc).join('、')+(t.terms.length>5?'…':'')+'</p><div class="kitbar"><button class="primary" data-recipe="'+t.id+'">查整组试剂</button>'+(t.mine||verified==='admin'?'<button class="outline" data-recipe-edit="'+t.id+'">编辑</button><button class="outline" data-recipe-delete="'+t.id+'">删除</button>':'')+'</div><div id="recipeResult_'+t.id+'"></div></article>').join('');
+   const edit=t=>{
+    $('recipeEditor').innerHTML='<form class="infoBox" id="recipeForm"><h3>'+(t?'编辑':'新建')+'备料清单</h3>'+field('实验名称 *','recipeTitle',t?.title||'',80,'例如 水热材料制备',true)+'<label>每行一种试剂，最多50项<textarea class="field" id="recipeTerms" rows="6" required></textarea></label><button type="submit" class="primary">保存清单</button><button type="button" class="outline" id="recipeCancel">取消</button></form>';
+    $('recipeTerms').value=t?.terms.join('\n')||'';$('recipeCancel').onclick=()=>$('recipeEditor').replaceChildren();
+    $('recipeForm').onsubmit=async e=>{e.preventDefault();const terms=[...new Set($('recipeTerms').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];if(!terms.length||terms.length>50)return error('请填写1至50项试剂。');await save({action:'templateSave',id:t?.id||randCode(),version:t?.version||0,title:$('recipeTitle').value.trim(),terms})};
+   };
+   $('newRecipe').onclick=()=>edit(null);
+   box.onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    const id=b.dataset.recipe||b.dataset.recipeEdit||b.dataset.recipeDelete,t=data.templates.find(t=>t.id===id);if(!t)return;
+    if(b.dataset.recipeEdit)return edit(t);
+    if(b.dataset.recipeDelete){if(confirm('删除备料清单「'+t.title+'」？'))save({action:'templateDelete',id:t.id,version:t.version});return}
+    const result=$('recipeResult_'+t.id);
+    result.innerHTML='<h3 style="margin-top:14px">位置与缺药情况</h3>'+t.terms.map(term=>{
+     // Use the same conservative matching rules as the Methods helper.
+     const found=findMethod612({name:term,zh:term,formula:''});
+     return '<div class="record"><b>'+esc(term)+'</b><p>'+(found.length?[...new Set(found.map(m=>locText(m.r)))].map(esc).join('；'):'暂无')+'</p><button class="link" data-stock="workLookup" data-id="'+esc(term)+'">查看检索结果</button>'+(!found.length?'<button class="link" data-work-order="'+esc(term)+'">申请采购</button>':'')+'</div>';
+    }).join('');
+   };
+  }else{
+   const loans=data.loans.filter(x=>x.phase==='out'),one=itemId?stock.items.get(itemId):null,active=loans.find(x=>x.item===itemId);
+   box.innerHTML='<h2>全组共享取用记录</h2><p class="fine">只向授权成员显示取用称呼。临时取用不扣库存、不改柜层。归还由原登记设备或管理员确认。</p>'+(one?'<div class="infoBox"><h3>'+esc(one.g.name)+' · '+itemId+'</h3><p>登记位置　'+esc(locText(one.r))+'</p>'+(active?'<p class="hint warn">'+esc(active.borrower)+' 正在使用 · '+stamp(active.taken)+'</p>':one.archived?'<p>该登记已移出，不能登记取用。</p>':'<form id="takeForm">'+field('向组员显示的取用称呼 *','borrowName','',36,'例如 小林',true)+'<button type="submit" class="primary">确认已取出</button></form>')+'</div>':'')+'<label>筛选药名、编号或取用称呼<input id="loanFilter" class="field" maxlength="160"></label><div class="kitbar"><button class="outline" id="loanMine">只看本设备</button><button class="outline" id="loanAll">全组记录</button></div><h3>正在使用 · '+loans.length+' 条</h3><div id="loanRows"></div><details><summary>最近归还记录</summary><div id="returnedRows"></div></details>';
+   let mine=false;
+   const row=x=>{const it=stock.items.get(x.item);return '<article class="infoBox"><b>'+esc(it?.g.name||x.item)+' · '+x.item+'</b><p>'+esc(x.borrower)+' · '+(x.phase==='out'?'取出':'归还')+' '+stamp(x.time)+'</p><p>归还位置　'+esc(it?locText(it.r):x.home.join(' · '))+'</p>'+cmd('view','查看登记',x.item)+(x.phase==='out'&&(x.mine||verified==='admin')?'<button class="primary" data-loan-return="'+x.id+'">确认已归还</button>':'')+'</article>'};
+   const draw=()=>{const q=norm($('loanFilter').value),show=x=>(!mine||x.mine)&&(!q||norm([stock.items.get(x.item)?.g.name,x.item,x.borrower].join(' ')).includes(q));$('loanRows').innerHTML=loans.filter(show).map(row).join('')||'<p class="fine">暂无匹配的在用记录。</p>';$('returnedRows').innerHTML=data.loans.filter(x=>x.phase==='returned'&&show(x)).map(row).join('')||'<p>暂无归还记录。</p>'};
+   $('loanFilter').oninput=draw;$('loanMine').onclick=()=>{mine=true;draw()};$('loanAll').onclick=()=>{mine=false;draw()};draw();
+   if($('takeForm'))$('takeForm').onsubmit=e=>{e.preventDefault();save({action:'take',id:randCode(),item:itemId,version:0,borrower:$('borrowName').value.trim()})};
+  }
+  box.addEventListener('click',e=>{
+   const b=e.target.closest('button');if(!b)return;
+   if(b.dataset.workOrder)return purchases({name:b.dataset.workOrder});
+   if(b.dataset.loanReturn){
+    const x=data.loans.find(x=>x.id===b.dataset.loanReturn),it=stock.items.get(x.item);
+    if(confirm('确认已把「'+(it?.g.name||x.item)+'」放回 '+(it?locText(it.r):x.home.join(' · '))+'？'))save({action:'return',id:x.id,version:x.version});
+   }
+  });
+ };
+ const error=message=>{if($('workError'))$('workError').textContent=message};
+ const save=async d=>{
+  const box=$('workBody');box.inert=true;error('');
+  try{const result=await sendLab('labwork',{...d,nonce:randCode()});if(!panel.open||stockView!=='labwork')return;
+   if(d.action==='take'||d.action==='return'){const id=d.item||data.loans.find(x=>x.id===d.id)?.item;if(id)commitReturn612(inbox612().map(x=>({...x,rows:x.rows.filter(r=>r.id!==id)})).filter(x=>x.rows.length))}
+   data=result;render();toast('已保存')}
+  catch(e){box.inert=false;error(e.message)}
+ };
+ render()
+}
+
 function routeStock(e){
  const btn=e.target.closest('[data-stock]');if(!btn)return;
  const {stock:task,id,mode}=btn.dataset;
  const it=stock.items.get(id);
+ if(task==='workTemplates')return labWorkPanel('templates');
+ if(task==='workLoans')return labWorkPanel('loans');
+ if(task==='sharedItem')return labWorkPanel('loans',id);
+ if(task==='workLookup'){panel.close();searchFor(id);return}
  if(task==='audit')return auditPanel(id||'');
  if(task==='batchAdd')return batchPanel('add');
  if(task==='positions')return positionPanel();
@@ -2088,7 +2154,7 @@ function commitReturn612(list){
 }
 function takeHere612(id,list=inbox612()){
  const out=list.some(x=>x.out&&x.rows[0].id===id);
- return '<button class="'+(out?'':'primary')+'" data-take612="'+id+'">'+(out?'待归还 · 已放回':'我已取出')+'</button><small>'+esc(personal612().name)+' · 个人提醒</small>';
+ return '<button class="primary" data-stock="sharedItem" data-id="'+id+'">共享取用 / 归还</button><button class="outline" data-take612="'+id+'">'+(out?'个人提醒 · 已放回':'个人提醒 · 已取出')+'</button><small>'+esc(personal612().name)+' · 个人提醒</small>';
 }
 function refreshReturn612(){
  const list=inbox612(),out=list.filter(x=>x.out).length;
