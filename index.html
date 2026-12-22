@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-UqCvi7f2jQjjQTu7bdCJlbcc0NfRTVVnvSqmhX4Qmuw='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-XqThGDjAjsv96on5V4dYGo/YiiTORLGFG269dGERT3o='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -468,12 +468,58 @@ header{box-shadow:0 2px 16px #173f3605}
 .auditDetails summary{color:#08786b;cursor:pointer;padding:8px 0;font-size:13px}.auditDetails[open]{border-top:1px solid #dce7e2;margin-top:10px}
 #recipeTerms{display:block;width:100%;height:auto;min-height:150px}#workBody h2{margin:16px 0 8px}#workBody .field{width:100%;margin:6px 0 12px}#tools612 [data-stock=workTemplates],#tools612 [data-stock=workLoans]{background:#edf8f3}#workError{color:#a33321}
 .featureHelp{margin:10px 0;padding:10px 12px;border:1px solid #c8ded6;border-radius:10px;background:#f1f8f5;font-size:13px;color:#28584b}.featureHelp>summary{cursor:pointer;color:#086a58;font-weight:600;padding:2px 0}.featureHelp ol{margin:12px 0;padding-left:22px}.featureHelp li{margin:7px 0;line-height:1.7}.featureHelp .helpNote{border-left:3px solid #e7a55b;padding-left:10px;margin:10px 0;line-height:1.7}.featureHelp figure{margin:12px auto 0;max-width:300px}.featureHelp img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid #ccdcd6}.featureHelp figcaption{text-align:center;font-size:11px;color:#6b7e75;margin-top:5px}.featureHelp:not([open]){background:#f8fbf9}.helpDirectory{margin-bottom:20px}#helpSearch{max-width:100%;background:#ffffffa8}
+
+/* Home dashboard and persistent return navigation */
+body{background:#f2f7f4}
+.hero{margin-top:22px}.intro{padding-block:30px}
+.homeWelcome{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:26px 0 8px}
+.homeWelcome h2{font-size:24px;letter-spacing:.4px;color:#123f35}
+.eyebrow{font-size:11px;letter-spacing:2px;color:#618077;font-weight:700;margin-bottom:7px}
+.homeSection{margin:22px 0}.homeSection h3{font-size:14px;color:#49685e;margin-bottom:10px}
+.homeCards,#tools612.homeCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0}
+#teamTools{grid-template-columns:repeat(2,minmax(0,1fr))}
+.homeCards button,#tools612.homeCards button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;padding:20px;min-height:110px;background:white!important;border:1px solid #d7e5de!important;border-radius:15px;color:#134f40!important;font-size:17px;font-weight:700;text-align:left;grid-column:auto!important;grid-row:auto!important;white-space:normal!important}
+.homeCards button:hover,#tools612.homeCards button:hover{border-color:#65ac94!important;background:#f7fcf8!important;box-shadow:0 6px 18px #194f3910}
+.homeCards button:before,#tools612.homeCards button:before{display:none}
+.homeCards button:after{content:attr(data-caption);font-size:12px;line-height:1.7;color:#6a7d75;font-weight:400}
+#tools612.homeCards button svg{display:none}
+#tools612.homeCards small{position:absolute;right:14px;top:16px}
+#tools612.homeCards #favBtn{position:relative}
+.adminCards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.homeUtility{display:flex;flex-wrap:wrap;gap:8px;padding:18px 0 8px;border-top:1px solid #dbe6e0}
+.homeUtility button{min-height:40px;padding:8px 14px;border-radius:9px;background:#e7f0ea;font-size:13px;color:#365f50}
+.homeFootnote{color:#788c82;font-size:12px;margin:10px 0 30px}
+.panelNav{display:flex;align-items:center;gap:10px}
+.panelhead #panelHome{width:auto;height:36px;padding:0 11px;font-size:13px;color:#0b7155;background:#ecf6ef;white-space:nowrap}
+#queryBreadcrumb{display:flex;align-items:center;gap:16px;margin:20px 0 10px;font-size:13px;color:#678174}
+#queryBreadcrumb button{padding:8px 12px;border-radius:8px;background:white;color:#0e7057;border:1px solid #d6e5db}
+body[data-page=home] .manageStrip,body[data-page=home] .infoBar,body[data-page=home] .scope,body[data-page=home] #results,body[data-page=home] main>footer,body[data-page=home] #queryBreadcrumb{display:none}
+body[data-page=query] #homeFeatures{display:none}
+body[data-page=home] .subbrand:after{content:" · 主页"}
+body[data-page=home] .head .homeLink{background:#e7f4ec;color:#096c50}
+@media(max-width:650px){
+ .head{min-height:62px;height:auto;gap:4px;padding:10px 0;flex-wrap:nowrap}
+ .brand{font-size:17px;gap:7px}.brand>svg{width:30px;height:30px}.head nav{gap:0}
+ .head nav button{font-size:12px;padding:7px 6px;white-space:nowrap}
+ .head nav #guide svg{display:none}
+ .hero{margin-top:12px}.intro{padding:22px 17px 16px}.intro h1{font-size:26px}
+ .homeWelcome{margin-top:22px;align-items:flex-start;flex-direction:column;gap:10px}
+ .homeWelcome h2{font-size:22px}.homeWelcome button{font-size:12px;padding:8px 12px}
+ .homeSection{margin:20px 0}.homeCards,#tools612.homeCards,#teamTools,.adminCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .homeCards button,#tools612.homeCards button{min-height:109px;padding:16px 12px;font-size:15px!important;gap:10px}
+ .homeCards button:after{font-size:11px}
+ .panelhead{gap:8px}.panelhead strong{font-size:15px}.panelNav{gap:4px}
+ .panelhead #panelHome{font-size:12px;padding:0 8px}
+ #returnBar{font-size:12px;gap:4px}.homeUtility{gap:6px}
+}
+
+.homeUtility #share span{display:inline}.homeStockNote:before{content:" · "}body[data-page=home] .homeLink span{display:none}body[data-page=home] .homeLink:before{content:"主页"}@media(max-width:650px){.homeStockNote{display:block;margin-top:4px;font-size:11px}.homeStockNote:before{content:""}}
 </style>
 </head>
-<body>
+<body data-page="home">
 <header><div class="wrap head">
-<div class="brand"><svg width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#007a6b"/><path d="M16 9h8m-7 0v8L10 29q-1 2 2 2h16q3 0 2-2l-7-12V9" stroke="white" stroke-width="2.3" stroke-linecap="round"/><path d="M13.9 28.5l3.2-5.8q2.6-1.5 5.9.2l3.2 5.6Z" fill="#9bf5cf"/><circle cx="28.2" cy="14" r="1.9" fill="#a7f6d4"/><circle cx="11.5" cy="18" r="1.3" fill="#fff"/></svg><span>612 实验室</span><span class="subbrand">药品查询</span></div>
-<nav aria-label="工具"><button id="share" aria-label="分享网页" title="分享网页"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM13 13h4v4h4v4m-8-4v4h4m4-8v2"/></svg><span>分享</span></button><button id="my" data-symbol="tag">我的别名</button><button id="guide" data-symbol="help">使用说明</button></nav>
+<button type="button" class="brand" data-home612 aria-label="返回主页"><svg width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#007a6b"/><path d="M16 9h8m-7 0v8L10 29q-1 2 2 2h16q3 0 2-2l-7-12V9" stroke="white" stroke-width="2.3" stroke-linecap="round"/><path d="M13.9 28.5l3.2-5.8q2.6-1.5 5.9.2l3.2 5.6Z" fill="#9bf5cf"/><circle cx="28.2" cy="14" r="1.9" fill="#a7f6d4"/><circle cx="11.5" cy="18" r="1.3" fill="#fff"/></svg><span>612 实验室</span><span class="subbrand">药品查询</span></button>
+<nav aria-label="工具"><button type="button" data-home612 class="homeLink"><span>返回主页</span></button><button id="guide" data-symbol="help">使用说明</button></nav>
 </div></header>
 <main class="wrap">
 <section class="hero" aria-label="药品检索">
@@ -527,7 +573,7 @@ header{box-shadow:0 2px 16px #173f3605}
 </g></svg>
 <div class="intro">
 <h1>查找实验室药品</h1>
-<p><b id="activeTotal">933</b> 条在用登记 · <b id="areaTotal">4</b> 个区域 · 余量待现场确认</p>
+<p><b id="activeTotal">933</b> 条在用登记 · <b id="areaTotal">4</b> 个区域<span class="homeStockNote">余量待现场确认</span></p>
 <form id="search" role="search">
 <span id="lens" aria-hidden="true"></span>
 <input id="query" type="search" enterkeyhint="search" autocomplete="off" aria-label="输入药品名、别名、英文名、CAS 号或记录编号" placeholder="输入药品名、别名、英文名或 CAS 号" maxlength="180" spellcheck="false">
@@ -535,9 +581,11 @@ header{box-shadow:0 2px 16px #173f3605}
 <button type="submit" class="primary">查询</button>
 </form>
 <div id="examples"><span>试试别名</span><button>DMF</button><button>烧碱</button><button>三氯甲烷</button><button>LiTFSI</button></div>
-<div id="tools612"><button data-stock="workTemplates">实验备料清单</button><button data-stock="workLoans">共享取用记录</button><button data-stock="orders">缺药与采购</button><button id="methodsBtn">论文试剂助手</button><button id="batchBtn" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>批量查询</button><button id="favBtn" aria-pressed="false">我的常用试剂</button></div>
+
 <div id="returnBar"><label>当前清单 <select id="returnWho" aria-label="切换个人清单"></select></label><button id="review612">归还提醒</button></div><div id="returnWarn" role="status" hidden></div>
 </div></section>
+<section id="homeFeatures" aria-label="主页功能入口"><div class="homeWelcome"><div><p class="eyebrow">612 LAB · 实验工作台</p><h2>从这里开始今天的实验</h2></div><button class="outline" type="button" data-browse612>浏览全部试剂 →</button></div><section class="homeSection"><h3>查找与备料</h3><div id="tools612" class="homeCards"><button data-caption="保存常用实验的整组备料单" data-stock="workTemplates">实验备料清单</button><button data-caption="截图识别、找位置和换算用量" id="methodsBtn">论文试剂助手</button><button data-caption="每行一种，一次查多种试剂" id="batchBtn" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>批量查询</button><button data-caption="收藏常用试剂，快速找回" id="favBtn" aria-pressed="false">我的常用试剂</button></div></section><section class="homeSection"><h3>共享协作</h3><div id="teamTools" class="homeCards"><button data-caption="查看谁在用，登记取出与归还" data-stock="workLoans">共享取用记录</button><button data-caption="提交缺药需求，跟进到货入库" data-stock="orders">缺药与采购</button></div></section><section class="homeSection"><h3>库存管理</h3><div class="homeCards adminCards"><button data-stock="manager" data-caption="编辑登记、批量操作与变更追溯">库存管理</button><button data-stock="add" data-caption="拍照或手动登记新到试剂">新增试剂</button><button data-stock="access" data-caption="连接本设备，管理成员权限">设备授权</button></div></section><div class="homeUtility"><button id="my" data-symbol="tag">我的别名</button><button id="share" aria-label="分享网页" title="分享网页"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM13 13h4v4h4v4m-8-4v4h4m4-8v2"/></svg><span>分享</span></button><button type="button" id="homeGuide">全部功能图解</button></div><p class="homeFootnote">所有人可查询 · 已授权成员可保存变更</p></section>
+<div id="queryBreadcrumb"><button type="button" data-home612>← 返回主页</button><span>药品查询</span></div>
 <section id="kit" hidden>
 <div class="kithead" style="margin:0 0 12px"><h2 id="kitName"></h2><button class="link" id="leaveKit">返回单项查询</button></div>
 <div id="multi"><p>每行一种，可粘贴 Excel 单列。也支持顿号、分号和制表符。名称中的逗号会保留。</p>
@@ -564,7 +612,7 @@ header{box-shadow:0 2px 16px #173f3605}
 <footer><span id="locNote">位置来自整合表与已发布变更。登记条数不代表瓶数或余量，请现场核实。</span><button id="top">回到顶部 ↑</button></footer>
 </main>
 <dialog id="panel" aria-labelledby="panelTitle">
-<div class="panelhead"><strong id="panelTitle"></strong><button id="close" aria-label="关闭"></button></div>
+<div class="panelhead"><strong id="panelTitle"></strong><div class="panelNav"><button type="button" id="panelHome" data-home612>返回主页</button><button id="close" aria-label="关闭"></button></div></div>
 <div id="content"></div>
 </dialog>
 <div id="toast" role="status" hidden></div>
@@ -818,6 +866,7 @@ function refresh(){limit=20;render()}
 function resetZone(){zone=-1;cut='';refresh()}
 $('infoFilter').onchange=()=>refresh();
 function searchFor(x){
+ document.body.dataset.page='query';
  $('infoFilter').value='';
  cancel612();
  mode612='';
@@ -825,8 +874,8 @@ function searchFor(x){
  if(window.innerWidth>650){$('query').focus();$('query').setSelectionRange(x.length,x.length)}
  else $('query').blur();
 }
-$('query').oninput=()=>{mode612='';refresh();schedule612()};
-$('search').onsubmit=e=>{e.preventDefault();mode612='';refresh();rememberQuery612();$('query').blur();if($('results').getBoundingClientRect().top>window.innerHeight*.60)$('zones').scrollIntoView({block:'start'})};
+$('query').oninput=()=>{document.body.dataset.page='query';mode612='';refresh();schedule612()};
+$('search').onsubmit=e=>{e.preventDefault();document.body.dataset.page='query';mode612='';refresh();rememberQuery612();$('query').blur();if($('results').getBoundingClientRect().top>window.innerHeight*.60)$('zones').scrollIntoView({block:'start'})};
 $('zones').onclick=e=>{const b=e.target.closest('button');if(b){zone=+b.dataset.i;cut='';refresh();$('zones').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
 $('examples').onclick=e=>{if(e.target.tagName==='BUTTON')searchFor(e.target.textContent)};
 $('shelf').onchange=e=>{cut=e.target.value;refresh()};
@@ -848,7 +897,7 @@ document.addEventListener('keydown',e=>{
 
 const panel=$('panel'),body=$('content');
 function modal(title,html){
- $('panelTitle').textContent=title;body.innerHTML=html;
+ panel.dataset.dirty='';$('panelTitle').textContent=title;body.innerHTML=html;
  if(!panel.open) panel.showModal();
  panel.scrollTop=0;
 }
@@ -2069,9 +2118,10 @@ function paintKit(){
 }
 
 function openKit(mode){
+ document.body.dataset.page='query';
  cancel612();
  mode612=mode612===mode?'':mode;paintKit();
- if(mode612)$('tools612').scrollIntoView({block:'start'});
+ if(mode612)$('kit').scrollIntoView({block:'start'});
 }
 $('batchBtn').onclick=()=>openKit('multi');$('favBtn').onclick=()=>openKit('fav');
 $('leaveKit').onclick=()=>{openKit('');$('query').focus()};
@@ -2441,7 +2491,7 @@ $('methodsBtn').onclick=()=>{openMethods612();if(!available)syncStock()};
 
 
 (()=>{
- const docs={"search": {"title": "查询试剂", "steps": ["输入药名、别名、CAS 或登记编号，点「查询」。", "点结果中的药名，核对具体柜子、层号和编号。", "未查到时清除区域和资料筛选，再换别名试一次。"], "note": "查询无需授权。「暂无」仅表示清单里未找到匹配登记。"}, "batchQuery": {"title": "多种试剂一次查询", "steps": ["点「批量查询」，每行填一种，也可粘贴 Excel 单列。", "点「一次查询」，逐项查看位置和未匹配项。", "常做的整组实验可保存到「实验备料清单」。"], "note": "名称含逗号时请关闭逗号分隔。"}, "favorites": {"title": "我的常用试剂", "steps": ["打开药品详情，点「☆ 常用」加入当前个人清单。", "在「我的常用试剂」切换、新建个人清单。", "换设备前导出 JSON，在新浏览器导入。"], "note": "收藏保存在当前浏览器，和云端共享的实验备料清单分开。"}, "aliases": {"title": "我的别名", "steps": ["查到药品后，在详情的「我的别名」填写常用叫法。", "保存后可用这个叫法查询。", "用别名页面的导出、导入进行备份。"], "note": "个人别名仅本浏览器可见；全组别名请在瓶签资料中补录。"}, "details": {"title": "药品详情", "steps": ["先核对名称、编号、CAS 与瓶签提示。", "按照登记柜层找实物。临时取用点「共享取用 / 归还」。", "需要补资料、永久换位置或耗尽时，操作对应编号。"], "note": "同名试剂可能有多条登记，位置和数量须核对实物。"}, "inventory": {"title": "库存管理", "steps": ["用名称、编号、CAS 或位置筛选登记。", "点对应条目的补录、移动、耗尽或恢复。", "勾选多条可批量移动；新到多种试剂可批量新增。"], "note": "在用、已移出和变更记录分开查看；保存需要设备授权。"}, "add": {"title": "新增试剂", "steps": ["拍照识别或手动填写瓶签名称及产品资料。", "填写实际余量及单位，选择或自定义柜子、层号和抽屉。", "核对自动识别内容，再点「保存」。"], "note": "每条有独立编号。缺失信息留空，避免把已有瓶重复登记。"}, "move": {"title": "移动与自定义位置", "steps": ["核对当前试剂编号和原位置。", "选择目标区域和具体位置；新柜子或抽屉选择「自定义」。", "填好实际位置后保存。"], "note": "临时拿走请登记共享取用；「移动」用于永久调整存放位置。"}, "bottle": {"title": "补充瓶签资料", "steps": ["从详情进入「补充 / 编辑资料」，核对顶部编号。", "拍照或手动补充名称、CAS、品牌、规格、余量等。", "核对瓶签后保存，只更新当前编号。"], "note": "名称、CAS 或水合状态仍有冲突时，保留待核提示。"}, "ocr": {"title": "拍照识别瓶签", "steps": ["一次拍清一瓶，正对文字并避开反光。", "默认本机识别；需要时点「AI 识别」并确认发送当前照片。", "逐项核对候选结果，再勾选填入或保存。"], "note": "识别结果会出错。既有资料须选择更新字段，新增时优先填写空栏。"}, "bulkMove": {"title": "批量移动", "steps": ["在库存管理的在用列表勾选试剂，可跨筛选保留勾选。", "点「批量移动」，填写共同目标柜子和抽屉。", "预览、勾选核对确认，再保存整批。"], "note": "一次最多50条。某条已被别人修改时整批停止，重新同步核对后再操作。"}, "bulkAdd": {"title": "批量新增", "steps": ["按「名称、CAS、包装规格、库存量、品牌、纯度、英文名」顺序从 Excel 复制多行。", "粘贴后选择共同目标位置，点「预览并核对」。", "检查每行、重复登记提示和单位，确认后保存。"], "note": "名称必填，其余可空。一次最多50条，目前使用粘贴方式，不直接上传 xlsx。"}, "templates": {"title": "实验备料清单", "steps": ["新建清单，填写实验名称，每行一种试剂。", "保存后点「查整组试剂」，查看各项位置和缺药情况。", "未登记的试剂可申请采购，点检索结果可查看具体瓶号。"], "note": "云端清单供授权成员跨设备共享；创建者和管理员可编辑或删除。"}, "loans": {"title": "全组共享取用", "steps": ["打开具体编号的药品详情，点「共享取用 / 归还」。", "填写向组员显示的称呼，确认已取出。", "用完放回显示的柜层，再由原登记设备或管理员确认归还。"], "note": "首页可查正在使用及最近归还记录。临时取用不扣库存、不改柜层，同一编号不能重复取出。"}, "personal": {"title": "个人归还提醒", "steps": ["查询或打开药品详情后，可在个人提醒里记录取出。", "下次打开时确认未取出、已取出或已放回。", "多人共用浏览器时切换个人清单。"], "note": "这是当前浏览器的个人提醒；需要全组可见请使用「共享取用」。"}, "methods": {"title": "论文试剂助手", "steps": ["选择或粘贴一张完整 Methods 截图。", "点 AI 识别并确认发送；也可手动添加试剂。", "核对试剂、位置、用量和步骤后，复制清单保存。"], "note": "截图确认后交给 Cloudflare。摩尔量本地换算，称量前核对化学式、水合物、纯度和原文；退出前先复制结果。"}, "purchase": {"title": "缺药与采购", "steps": ["填写药品名称、需求量、规格和采购备注后提交。", "查看在途需求和库存，避免重复申请。", "管理员更新下单、到货进度；到货后从该需求拍照或手动入库。"], "note": "采购清单仅授权成员可见；系统不会向商家下单或付款。"}, "auth": {"title": "设备授权", "steps": ["用常用浏览器生成设备码，复制发给管理员。", "管理员授权后回原浏览器点「刷新权限」。", "手机和电脑分别授权，无需 GitHub 账号。"], "note": "示意图为虚拟设备码。组员不用导入管理员授权文件。"}, "admin": {"title": "成员授权与备注", "steps": ["管理员首次在自己的浏览器导入授权文件。", "粘贴成员设备码，填写成员称呼或设备备注后授权。", "已登记设备可修改备注、撤销权限或重新启用。"], "note": "备注仅管理员可见，不会直接显示在共享取用中。授权文件请自行保管。"}, "locations": {"title": "存放位置管理", "steps": ["管理员进入库存管理的「存放位置管理」。", "选择柜子或抽屉改名，其中在用试剂的位置会同步更新。", "删除不用的位置前，先移动其中所有在用试剂。"], "note": "原有柜子和层号也可改名；历史记录保留当时的位置名称。"}, "audit": {"title": "操作人追溯", "steps": ["管理员进入库存管理的「操作人追溯」或变更记录。", "按操作人、药品、编号、位置和操作类型筛选。", "需要时展开「查看操作详情」，继续加载较早记录。"], "note": "新操作保留当时的设备备注。旧操作按当前备注回查；共用设备无法区分实际使用人。"}, "share": {"title": "分享与二维码", "steps": ["点击网页顶部的分享按钮。", "复制查询网址或让其他人扫描页面中的二维码。", "接收者可直接查询；修改库存仍需要设备授权。"], "note": "分享查询页面不会把管理员权限转给对方。"}};
+ const docs={"search": {"title": "查询试剂", "steps": ["输入药名、别名、CAS 或登记编号，点「查询」。", "点结果中的药名，核对具体柜子、层号和编号。", "未查到时清除区域和资料筛选，再换别名试一次。"], "note": "查询无需授权。「暂无」仅表示清单里未找到匹配登记。"}, "batchQuery": {"title": "多种试剂一次查询", "steps": ["点「批量查询」，每行填一种，也可粘贴 Excel 单列。", "点「一次查询」，逐项查看位置和未匹配项。", "常做的整组实验可保存到「实验备料清单」。"], "note": "名称含逗号时请关闭逗号分隔。"}, "favorites": {"title": "我的常用试剂", "steps": ["打开药品详情，点「☆ 常用」加入当前个人清单。", "在「我的常用试剂」切换、新建个人清单。", "换设备前导出 JSON，在新浏览器导入。"], "note": "收藏保存在当前浏览器，和云端共享的实验备料清单分开。"}, "aliases": {"title": "我的别名", "steps": ["查到药品后，在详情的「我的别名」填写常用叫法。", "保存后可用这个叫法查询。", "用别名页面的导出、导入进行备份。"], "note": "个人别名仅本浏览器可见；全组别名请在瓶签资料中补录。"}, "details": {"title": "药品详情", "steps": ["先核对名称、编号、CAS 与瓶签提示。", "按照登记柜层找实物。临时取用点「共享取用 / 归还」。", "需要补资料、永久换位置或耗尽时，操作对应编号。"], "note": "同名试剂可能有多条登记，位置和数量须核对实物。"}, "inventory": {"title": "库存管理", "steps": ["用名称、编号、CAS 或位置筛选登记。", "点对应条目的补录、移动、耗尽或恢复。", "勾选多条可批量移动；新到多种试剂可批量新增。"], "note": "在用、已移出和变更记录分开查看；保存需要设备授权。"}, "add": {"title": "新增试剂", "steps": ["拍照识别或手动填写瓶签名称及产品资料。", "填写实际余量及单位，选择或自定义柜子、层号和抽屉。", "核对自动识别内容，再点「保存」。"], "note": "每条有独立编号。缺失信息留空，避免把已有瓶重复登记。"}, "move": {"title": "移动与自定义位置", "steps": ["核对当前试剂编号和原位置。", "选择目标区域和具体位置；新柜子或抽屉选择「自定义」。", "填好实际位置后保存。"], "note": "临时拿走请登记共享取用；「移动」用于永久调整存放位置。"}, "bottle": {"title": "补充瓶签资料", "steps": ["从详情进入「补充 / 编辑资料」，核对顶部编号。", "拍照或手动补充名称、CAS、品牌、规格、余量等。", "核对瓶签后保存，只更新当前编号。"], "note": "名称、CAS 或水合状态仍有冲突时，保留待核提示。"}, "ocr": {"title": "拍照识别瓶签", "steps": ["一次拍清一瓶，正对文字并避开反光。", "默认本机识别；需要时点「AI 识别」并确认发送当前照片。", "逐项核对候选结果，再勾选填入或保存。"], "note": "识别结果会出错。既有资料须选择更新字段，新增时优先填写空栏。"}, "bulkMove": {"title": "批量移动", "steps": ["在库存管理的在用列表勾选试剂，可跨筛选保留勾选。", "点「批量移动」，填写共同目标柜子和抽屉。", "预览、勾选核对确认，再保存整批。"], "note": "一次最多50条。某条已被别人修改时整批停止，重新同步核对后再操作。"}, "bulkAdd": {"title": "批量新增", "steps": ["按「名称、CAS、包装规格、库存量、品牌、纯度、英文名」顺序从 Excel 复制多行。", "粘贴后选择共同目标位置，点「预览并核对」。", "检查每行、重复登记提示和单位，确认后保存。"], "note": "名称必填，其余可空。一次最多50条，目前使用粘贴方式，不直接上传 xlsx。"}, "templates": {"title": "实验备料清单", "steps": ["新建清单，填写实验名称，每行一种试剂。", "保存后点「查整组试剂」，查看各项位置和缺药情况。", "未登记的试剂可申请采购，点检索结果可查看具体瓶号。"], "note": "云端清单供授权成员跨设备共享；创建者和管理员可编辑或删除。"}, "loans": {"title": "全组共享取用", "steps": ["打开具体编号的药品详情，点「共享取用 / 归还」。", "填写向组员显示的称呼，确认已取出。", "用完放回显示的柜层，再由原登记设备或管理员确认归还。"], "note": "首页可查正在使用及最近归还记录。临时取用不扣库存、不改柜层，同一编号不能重复取出。"}, "personal": {"title": "个人归还提醒", "steps": ["查询或打开药品详情后，可在个人提醒里记录取出。", "下次打开时确认未取出、已取出或已放回。", "多人共用浏览器时切换个人清单。"], "note": "这是当前浏览器的个人提醒；需要全组可见请使用「共享取用」。"}, "methods": {"title": "论文试剂助手", "steps": ["选择或粘贴一张完整 Methods 截图。", "点 AI 识别并确认发送；也可手动添加试剂。", "核对试剂、位置、用量和步骤后，复制清单保存。"], "note": "截图确认后交给 Cloudflare。摩尔量本地换算，称量前核对化学式、水合物、纯度和原文；退出前先复制结果。"}, "purchase": {"title": "缺药与采购", "steps": ["填写药品名称、需求量、规格和采购备注后提交。", "查看在途需求和库存，避免重复申请。", "管理员更新下单、到货进度；到货后从该需求拍照或手动入库。"], "note": "采购清单仅授权成员可见；系统不会向商家下单或付款。"}, "auth": {"title": "设备授权", "steps": ["用常用浏览器生成设备码，复制发给管理员。", "管理员授权后回原浏览器点「刷新权限」。", "手机和电脑分别授权，无需 GitHub 账号。"], "note": "示意图为虚拟设备码。组员不用导入管理员授权文件。"}, "admin": {"title": "成员授权与备注", "steps": ["管理员首次在自己的浏览器导入授权文件。", "粘贴成员设备码，填写成员称呼或设备备注后授权。", "已登记设备可修改备注、撤销权限或重新启用。"], "note": "备注仅管理员可见，不会直接显示在共享取用中。授权文件请自行保管。"}, "locations": {"title": "存放位置管理", "steps": ["管理员进入库存管理的「存放位置管理」。", "选择柜子或抽屉改名，其中在用试剂的位置会同步更新。", "删除不用的位置前，先移动其中所有在用试剂。"], "note": "原有柜子和层号也可改名；历史记录保留当时的位置名称。"}, "audit": {"title": "操作人追溯", "steps": ["管理员进入库存管理的「操作人追溯」或变更记录。", "按操作人、药品、编号、位置和操作类型筛选。", "需要时展开「查看操作详情」，继续加载较早记录。"], "note": "新操作保留当时的设备备注。旧操作按当前备注回查；共用设备无法区分实际使用人。"}, "share": {"title": "分享与二维码", "steps": ["点击主页底部的「分享」按钮。", "复制查询网址或让其他人扫描页面中的二维码。", "接收者可直接查询；修改库存仍需要设备授权。"], "note": "分享查询页面不会把管理员权限转给对方。"}};
  function help(key){
   const d=docs[key],el=document.createElement('details');el.className='featureHelp';el.dataset.helpFeature=key;
   el.innerHTML='<summary>怎么用 · '+esc(d.title)+'</summary><ol>'+d.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><p class="helpNote">'+esc(d.note)+'</p><figure><a target="_blank" rel="noopener" href="help/'+key+'.png"><img loading="lazy" src="help/'+key+'.png" alt="'+esc(d.title)+'手机操作示意"></a><figcaption>手机操作示意 · 演示数据 · 橙框为重点 · 点击图片放大</figcaption></figure>';
@@ -2488,5 +2538,22 @@ $('methodsBtn').onclick=()=>{openMethods612();if(!available)syncStock()};
  new MutationObserver(()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;update()})}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
  update()
 })();
+
+
+function goHome612(){
+ if(saving){toast('正在保存，请稍候再返回主页');return}
+ if(panel.open&&(panel.dataset.dirty==='1'||panel.querySelector('.metCard,#metPreview:not([hidden])'))&&!confirm('当前页面有未保存内容，返回主页会放弃这些内容。是否继续？'))return;
+ cancel612();if(panel.open)panel.close();stockView='';
+ mode612='';$('query').value='';$('infoFilter').value='';zone=-1;cut='';asked612=[];
+ document.body.dataset.page='home';refresh();
+ document.querySelectorAll('.featureHelp[open]').forEach(x=>x.open=false);
+ window.scrollTo({top:0,behavior:'auto'});
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-home612]')){e.preventDefault();goHome612()}
+ if(e.target.closest('[data-browse612]')){document.body.dataset.page='query';mode612='';refresh();$('queryBreadcrumb').scrollIntoView({block:'start'})}
+});
+document.addEventListener('input',e=>{if(panel.open&&panel.contains(e.target)&&(e.target.closest('form')||['batchPaste','metFile'].includes(e.target.id)))panel.dataset.dirty='1'});
+$('homeGuide').onclick=()=>$('guide').click();
 
 </script></body></html>
