@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-cuGSb0v1Oxy8TbsfYH/eZwCfgZJqg8+dQc2dbiFZ8fA='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-UqCvi7f2jQjjQTu7bdCJlbcc0NfRTVVnvSqmhX4Qmuw='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -467,6 +467,7 @@ header{box-shadow:0 2px 16px #173f3605}
 #members .smallhead{flex-wrap:wrap}#members b{overflow-wrap:anywhere}#auditRows{overflow-wrap:anywhere}#auditRows .smallhead{flex-wrap:wrap;gap:6px}
 .auditDetails summary{color:#08786b;cursor:pointer;padding:8px 0;font-size:13px}.auditDetails[open]{border-top:1px solid #dce7e2;margin-top:10px}
 #recipeTerms{display:block;width:100%;height:auto;min-height:150px}#workBody h2{margin:16px 0 8px}#workBody .field{width:100%;margin:6px 0 12px}#tools612 [data-stock=workTemplates],#tools612 [data-stock=workLoans]{background:#edf8f3}#workError{color:#a33321}
+.featureHelp{margin:10px 0;padding:10px 12px;border:1px solid #c8ded6;border-radius:10px;background:#f1f8f5;font-size:13px;color:#28584b}.featureHelp>summary{cursor:pointer;color:#086a58;font-weight:600;padding:2px 0}.featureHelp ol{margin:12px 0;padding-left:22px}.featureHelp li{margin:7px 0;line-height:1.7}.featureHelp .helpNote{border-left:3px solid #e7a55b;padding-left:10px;margin:10px 0;line-height:1.7}.featureHelp figure{margin:12px auto 0;max-width:300px}.featureHelp img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid #ccdcd6}.featureHelp figcaption{text-align:center;font-size:11px;color:#6b7e75;margin-top:5px}.featureHelp:not([open]){background:#f8fbf9}.helpDirectory{margin-bottom:20px}#helpSearch{max-width:100%;background:#ffffffa8}
 </style>
 </head>
 <body>
@@ -2001,7 +2002,7 @@ function routeStock(e){
  }
 }
 document.addEventListener('click',routeStock);
-panel.addEventListener('close',()=>{stockView='';if(!panel.open)body.replaceChildren()});
+panel.addEventListener('close',()=>{if(!panel.open){stockView='';body.replaceChildren()}});
 
 const shelfKey612='lab612.personal.v1',active612='lab612.current.v1';
 let mode612='',asked612=[],shown612=[],profiles612=[{name:'我的清单',keys:[]}],which612=0;
@@ -2437,5 +2438,55 @@ function openMethods612(){
 }
 $('methodsBtn').onclick=()=>{openMethods612();if(!available)syncStock()};
 
+
+
+(()=>{
+ const docs={"search": {"title": "查询试剂", "steps": ["输入药名、别名、CAS 或登记编号，点「查询」。", "点结果中的药名，核对具体柜子、层号和编号。", "未查到时清除区域和资料筛选，再换别名试一次。"], "note": "查询无需授权。「暂无」仅表示清单里未找到匹配登记。"}, "batchQuery": {"title": "多种试剂一次查询", "steps": ["点「批量查询」，每行填一种，也可粘贴 Excel 单列。", "点「一次查询」，逐项查看位置和未匹配项。", "常做的整组实验可保存到「实验备料清单」。"], "note": "名称含逗号时请关闭逗号分隔。"}, "favorites": {"title": "我的常用试剂", "steps": ["打开药品详情，点「☆ 常用」加入当前个人清单。", "在「我的常用试剂」切换、新建个人清单。", "换设备前导出 JSON，在新浏览器导入。"], "note": "收藏保存在当前浏览器，和云端共享的实验备料清单分开。"}, "aliases": {"title": "我的别名", "steps": ["查到药品后，在详情的「我的别名」填写常用叫法。", "保存后可用这个叫法查询。", "用别名页面的导出、导入进行备份。"], "note": "个人别名仅本浏览器可见；全组别名请在瓶签资料中补录。"}, "details": {"title": "药品详情", "steps": ["先核对名称、编号、CAS 与瓶签提示。", "按照登记柜层找实物。临时取用点「共享取用 / 归还」。", "需要补资料、永久换位置或耗尽时，操作对应编号。"], "note": "同名试剂可能有多条登记，位置和数量须核对实物。"}, "inventory": {"title": "库存管理", "steps": ["用名称、编号、CAS 或位置筛选登记。", "点对应条目的补录、移动、耗尽或恢复。", "勾选多条可批量移动；新到多种试剂可批量新增。"], "note": "在用、已移出和变更记录分开查看；保存需要设备授权。"}, "add": {"title": "新增试剂", "steps": ["拍照识别或手动填写瓶签名称及产品资料。", "填写实际余量及单位，选择或自定义柜子、层号和抽屉。", "核对自动识别内容，再点「保存」。"], "note": "每条有独立编号。缺失信息留空，避免把已有瓶重复登记。"}, "move": {"title": "移动与自定义位置", "steps": ["核对当前试剂编号和原位置。", "选择目标区域和具体位置；新柜子或抽屉选择「自定义」。", "填好实际位置后保存。"], "note": "临时拿走请登记共享取用；「移动」用于永久调整存放位置。"}, "bottle": {"title": "补充瓶签资料", "steps": ["从详情进入「补充 / 编辑资料」，核对顶部编号。", "拍照或手动补充名称、CAS、品牌、规格、余量等。", "核对瓶签后保存，只更新当前编号。"], "note": "名称、CAS 或水合状态仍有冲突时，保留待核提示。"}, "ocr": {"title": "拍照识别瓶签", "steps": ["一次拍清一瓶，正对文字并避开反光。", "默认本机识别；需要时点「AI 识别」并确认发送当前照片。", "逐项核对候选结果，再勾选填入或保存。"], "note": "识别结果会出错。既有资料须选择更新字段，新增时优先填写空栏。"}, "bulkMove": {"title": "批量移动", "steps": ["在库存管理的在用列表勾选试剂，可跨筛选保留勾选。", "点「批量移动」，填写共同目标柜子和抽屉。", "预览、勾选核对确认，再保存整批。"], "note": "一次最多50条。某条已被别人修改时整批停止，重新同步核对后再操作。"}, "bulkAdd": {"title": "批量新增", "steps": ["按「名称、CAS、包装规格、库存量、品牌、纯度、英文名」顺序从 Excel 复制多行。", "粘贴后选择共同目标位置，点「预览并核对」。", "检查每行、重复登记提示和单位，确认后保存。"], "note": "名称必填，其余可空。一次最多50条，目前使用粘贴方式，不直接上传 xlsx。"}, "templates": {"title": "实验备料清单", "steps": ["新建清单，填写实验名称，每行一种试剂。", "保存后点「查整组试剂」，查看各项位置和缺药情况。", "未登记的试剂可申请采购，点检索结果可查看具体瓶号。"], "note": "云端清单供授权成员跨设备共享；创建者和管理员可编辑或删除。"}, "loans": {"title": "全组共享取用", "steps": ["打开具体编号的药品详情，点「共享取用 / 归还」。", "填写向组员显示的称呼，确认已取出。", "用完放回显示的柜层，再由原登记设备或管理员确认归还。"], "note": "首页可查正在使用及最近归还记录。临时取用不扣库存、不改柜层，同一编号不能重复取出。"}, "personal": {"title": "个人归还提醒", "steps": ["查询或打开药品详情后，可在个人提醒里记录取出。", "下次打开时确认未取出、已取出或已放回。", "多人共用浏览器时切换个人清单。"], "note": "这是当前浏览器的个人提醒；需要全组可见请使用「共享取用」。"}, "methods": {"title": "论文试剂助手", "steps": ["选择或粘贴一张完整 Methods 截图。", "点 AI 识别并确认发送；也可手动添加试剂。", "核对试剂、位置、用量和步骤后，复制清单保存。"], "note": "截图确认后交给 Cloudflare。摩尔量本地换算，称量前核对化学式、水合物、纯度和原文；退出前先复制结果。"}, "purchase": {"title": "缺药与采购", "steps": ["填写药品名称、需求量、规格和采购备注后提交。", "查看在途需求和库存，避免重复申请。", "管理员更新下单、到货进度；到货后从该需求拍照或手动入库。"], "note": "采购清单仅授权成员可见；系统不会向商家下单或付款。"}, "auth": {"title": "设备授权", "steps": ["用常用浏览器生成设备码，复制发给管理员。", "管理员授权后回原浏览器点「刷新权限」。", "手机和电脑分别授权，无需 GitHub 账号。"], "note": "示意图为虚拟设备码。组员不用导入管理员授权文件。"}, "admin": {"title": "成员授权与备注", "steps": ["管理员首次在自己的浏览器导入授权文件。", "粘贴成员设备码，填写成员称呼或设备备注后授权。", "已登记设备可修改备注、撤销权限或重新启用。"], "note": "备注仅管理员可见，不会直接显示在共享取用中。授权文件请自行保管。"}, "locations": {"title": "存放位置管理", "steps": ["管理员进入库存管理的「存放位置管理」。", "选择柜子或抽屉改名，其中在用试剂的位置会同步更新。", "删除不用的位置前，先移动其中所有在用试剂。"], "note": "原有柜子和层号也可改名；历史记录保留当时的位置名称。"}, "audit": {"title": "操作人追溯", "steps": ["管理员进入库存管理的「操作人追溯」或变更记录。", "按操作人、药品、编号、位置和操作类型筛选。", "需要时展开「查看操作详情」，继续加载较早记录。"], "note": "新操作保留当时的设备备注。旧操作按当前备注回查；共用设备无法区分实际使用人。"}, "share": {"title": "分享与二维码", "steps": ["点击网页顶部的分享按钮。", "复制查询网址或让其他人扫描页面中的二维码。", "接收者可直接查询；修改库存仍需要设备授权。"], "note": "分享查询页面不会把管理员权限转给对方。"}};
+ function help(key){
+  const d=docs[key],el=document.createElement('details');el.className='featureHelp';el.dataset.helpFeature=key;
+  el.innerHTML='<summary>怎么用 · '+esc(d.title)+'</summary><ol>'+d.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><p class="helpNote">'+esc(d.note)+'</p><figure><a target="_blank" rel="noopener" href="help/'+key+'.png"><img loading="lazy" src="help/'+key+'.png" alt="'+esc(d.title)+'手机操作示意"></a><figcaption>手机操作示意 · 演示数据 · 橙框为重点 · 点击图片放大</figcaption></figure>';
+  return el
+ }
+ function put(host,key,id,before=true){
+  if(!host||!docs[key])return;
+  let old=document.getElementById(id);
+  if(old?.dataset.helpFeature===key&&old.parentElement===host)return;
+  old?.remove();const el=help(key);el.id=id;before?host.prepend(el):host.append(el)
+ }
+ function update(){
+  const examples=$('examples');if(examples&&!$('helpSearch')){const el=help('search');el.id='helpSearch';examples.after(el)}
+  if(!$('kit').hidden)put($('kit'),mode612==='multi'?'batchQuery':'favorites','helpKit');
+  if(panel.open){
+   const title=$('panelTitle').textContent;let key='';
+   if($('changeForm'))key=body.querySelector('h2')?.textContent.includes('新增')?'add':/(?:移动|移回)/.test(body.querySelector('h2')?.textContent||'')?'move':'inventory';
+   if($('infoForm')||title==='补充 / 编辑资料')key='bottle';
+   if($('manageList'))key='inventory';
+   if($('batchForm'))key=body.querySelector('h2')?.textContent.includes('新增')?'bulkAdd':'bulkMove';
+   if($('methods612'))key='methods';
+   if(title.includes('采购'))key='purchase';
+   if(title==='实验备料清单')key='templates';
+   if(title==='全组共享取用')key='loans';
+   if(title==='存放位置管理')key='locations';
+   if(title==='操作人追溯')key='audit';
+   if(title.includes('归还提醒'))key='personal';
+   if(title.includes('别名'))key='aliases';
+   if(title==='药品详情')key='details';
+   if(title==='库存管理员')key='admin';
+   if(title==='设备授权'||title==='我的权限')key='auth';
+   if(title.includes('分享')||title.includes('二维码'))key='share';
+   if(key)put(body,key,'helpModal');
+   if($('scanBox'))put($('scanBox'),'ocr','helpOCR',false);
+   if(title==='使用说明'&&!$('helpDirectory')){
+    const nav=document.createElement('div');nav.id='helpDirectory';nav.className='helpDirectory';
+    nav.innerHTML='<h2>按功能查看图解</h2><p class="fine">点击功能名称展开说明，也可在对应页面点「怎么用」。</p>';
+    for(const key of Object.keys(docs))nav.append(help(key));
+    body.prepend(nav);
+   }
+  }
+ }
+ let pending=false;
+ new MutationObserver(()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;update()})}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+ update()
+})();
 
 </script></body></html>
