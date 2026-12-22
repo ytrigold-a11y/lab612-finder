@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-XqThGDjAjsv96on5V4dYGo/YiiTORLGFG269dGERT3o='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-5Ykxdvj7Cm7l8AanWRaE+mXbBE0wBgFDDLWn8wGB7no='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -678,7 +678,7 @@ function rebuild(){
   function push(x,type){
    if(x && norm(x))terms.push([norm(x),type,x]);
   }
-  push(g.name,'登记名称');push(g.en,'英文名称');
+  push(g.name,'登记名称');push(g.en,'英文名称');push(g.originalName,'原导入名称');push(g.originalEn,'原导入英文名');
   for(const a of (mine[g.key]||[]))push(a,'我的别名');
   for(const a of g.alts)push(a,'别名');
   for(const a of g.extra)push(a,'英文检索词');
@@ -792,7 +792,7 @@ function areas(rows){
 }
 const statusText={ok:'',pending:'待核对瓶签',bycas:'仅据原 CAS',mix:'溶液待核',conflict:'名称与 CAS 冲突'};
 function labelComplete612(g,r){
- return (g.kind==='pending'||g.kind==='bycas')&&!!r.f?.cas&&!!r.f?.name&&[g.name,g.en,r.N].some(x=>x&&norm(x)===norm(r.f.name))
+ return (g.kind==='pending'||g.kind==='bycas')&&!!r.f?.cas&&!!r.f?.name&&[g.originalName??g.name,g.originalEn??g.en,r.N].some(x=>x&&norm(x)===norm(r.f.name))
 }
 function displayKind612(g,rows){
  return rows.length&&rows.every(r=>labelComplete612(g,r))?'ok':g.kind
@@ -1016,7 +1016,7 @@ $('guide').onclick=()=>modal('使用说明',
 const repoURL='https://github.com/ytrigold-a11y/lab612-finder';
 const zones612=[['1层','2层','3层','4层','5层'],['1层','2层','3层','4层','5层'],['冷藏上1层','冷藏上2层','冷藏上3层','冷冻1层','篮筐（层号未载）'],['溶剂','催化相关','电池相关','小框溶剂','小框']];
 
-const fields612={"name": "瓶签中文名", "en": "英文名", "alias": "公共别名（分号隔开）", "cas": "瓶签 CAS", "brand": "品牌", "sku": "货号", "spec": "包装规格", "purity": "纯度或等级", "conc": "浓度及溶剂", "qty": "库存量（含单位）", "phase": "物态", "expiry": "有效期", "storage": "储存要求（按瓶签或产品 SDS）", "hazard": "危险性与禁配（按产品 SDS）", "source": "依据（厂家、SDS 版本等）"};
+const fields612={"name": "药品主名称（可修改导入名称）", "en": "英文主名称", "alias": "公共别名（分号隔开）", "cas": "瓶签 CAS", "brand": "品牌", "sku": "货号", "spec": "包装规格", "purity": "纯度或等级", "conc": "浓度及溶剂", "qty": "库存量（含单位）", "phase": "物态", "expiry": "有效期", "storage": "储存要求（按瓶签或产品 SDS）", "hazard": "危险性与禁配（按产品 SDS）", "source": "依据（厂家、SDS 版本等）"};
 const bottleKeys=['brand','sku','purity','conc','phase','expiry','qty'];
 function bottleOK(f){return f===undefined||(goodInfo(f)&&Object.entries(f).every(([k,v])=>bottleKeys.includes(k)&&v.length>0))}
 function goodInfo(f){
@@ -1086,7 +1086,24 @@ function assemble(feed){
   if(Object.hasOwn(r.f,'cas')){r.G=r.f.cas;r.H=''}
   history.push(e);
  }
- for(const g of groups)g.ls=g.ls.filter(r=>!items.get(r.A).archived);
+
+ // Project each independent record's editable names into every inventory view.
+ // Keep source text and group keys intact for provenance, favorites and aliases.
+ const namedGroups=[];
+ for(const base of groups){
+  const buckets=new Map();
+  for(const r of base.ls){
+   const name=r.f?.name?.trim()||base.name;
+   const en=Object.hasOwn(r.f||{},'en')?r.f.en:base.en;
+   const key=JSON.stringify([name,en]);
+   if(!buckets.has(key))buckets.set(key,{...base,originalName:base.name,originalEn:base.en,name,en,ls:[]});
+   const group=buckets.get(key),it=items.get(r.A);it.g=group;
+   if(!it.archived)group.ls.push(r);
+  }
+  namedGroups.push(...[...buckets.values()].filter(g=>g.ls.length));
+ }
+ groups.splice(0,groups.length,...namedGroups);
+
  history.sort((a,b)=>Date.parse(b.time)-Date.parse(a.time)||b.v-a.v);
  return {locations:table.catalog.locations||[],groups:groups.filter(g=>g.ls.length),items,history,archived:[...items.values()].filter(it=>it.archived).sort((a,b)=>Date.parse(b.latest.time)-Date.parse(a.latest.time))};
 }
@@ -1732,8 +1749,8 @@ function attachPhoto({g,r},fresh=false){
 function editInfo(it){
  if(!it||it.archived)return toast('登记已移出');
  if(verified==='viewer'||!device||!live)return authPanel('补录需要设备授权。授权后请重新打开这条登记。');
- const {r,g,info}=it,old={spec:r.spec||'',...(r.web?{name:r.N,en:g.en,alias:g.alts.join('；'),cas:r.G}:{}),...r.f};
- modal('补充 / 编辑资料',cmd('view','← 返回登记',r.A)+'<h2>'+esc(g.name)+'</h2>'+loc(r)+'　'+esc(r.A)+'<p>原文　'+esc(r.N)+'</p><div class="hint warn">只改此编号。资料及历史公开，请勿填个人信息或密钥。按实瓶填写，无法确认请留空。原表或参考 CAS 不自动填入，校验位正确仍需核对名称、形态与配方。</div>'+photoBox()+'<form id="infoForm"><div class="infoFields">'+Object.entries(fields612).map(([k,t])=>'<label>'+t+'<input class="field" name="'+k+'" maxlength="'+(k==='cas'?14:160)+'" autocomplete="off" value="'+esc(old[k]||'')+'" placeholder="'+(k==='cas'?'待核对瓶签':'选填')+'"></label>').join('')+'</div><label><input type="checkbox" required> 已核实本次修改，确认公开保存</label><p id="infoError" role="alert" style="color:#983526"></p><button class="primary" type="submit">保存资料</button></form>');
+ const {r,g,info}=it,old={name:g.name,en:g.en,spec:r.spec||'',...(r.web?{name:r.N,en:g.en,alias:g.alts.join('；'),cas:r.G}:{}),...r.f};
+ modal('补充 / 编辑资料',cmd('view','← 返回登记',r.A)+'<h2>'+esc(g.name)+'</h2>'+loc(r)+'　'+esc(r.A)+'<p>原文　'+esc(r.N)+'</p><div class="hint warn">名称修改后会作为查询结果、详情和各清单的主名称，原表文字保留用于追溯。只改此编号。资料及历史公开，请勿填个人信息或密钥。按实瓶填写，无法确认请留空。原表或参考 CAS 不自动填入，校验位正确仍需核对名称、形态与配方。</div>'+photoBox()+'<form id="infoForm"><div class="infoFields">'+Object.entries(fields612).map(([k,t])=>'<label>'+t+'<input class="field" name="'+k+'" maxlength="'+(k==='cas'?14:160)+'" autocomplete="off" value="'+esc(old[k]||'')+'" placeholder="'+(k==='cas'?'待核对瓶签':'选填')+'"></label>').join('')+'</div><label><input type="checkbox" required> 已核实本次修改，确认公开保存</label><p id="infoError" role="alert" style="color:#983526"></p><button class="primary" type="submit">保存资料</button></form>');
  stockView='edit';
  attachPhoto(it);
  $('infoForm').onsubmit=e=>{
@@ -2076,8 +2093,12 @@ function saveLists(){
  paintKit();
 }
 function groups612(){
- const map=new Map([...stock.items.values()].map(({g})=>[g.key,g]));
- return personal612().keys.map(key=>map.get(key)||{key,name:'未同步的登记',ls:[]});
+ return personal612().keys.flatMap(key=>{
+  const active=stock.groups.filter(g=>g.key===key);
+  if(active.length)return active;
+  const archived=[...stock.items.values()].find(it=>it.g.key===key);
+  return [archived?.g||{key,name:'未同步的登记',ls:[]}];
+ });
 }
 function quick612(m){
  const g=m.g,i=shown612.push(m)-1;
@@ -2491,7 +2512,7 @@ $('methodsBtn').onclick=()=>{openMethods612();if(!available)syncStock()};
 
 
 (()=>{
- const docs={"search": {"title": "查询试剂", "steps": ["输入药名、别名、CAS 或登记编号，点「查询」。", "点结果中的药名，核对具体柜子、层号和编号。", "未查到时清除区域和资料筛选，再换别名试一次。"], "note": "查询无需授权。「暂无」仅表示清单里未找到匹配登记。"}, "batchQuery": {"title": "多种试剂一次查询", "steps": ["点「批量查询」，每行填一种，也可粘贴 Excel 单列。", "点「一次查询」，逐项查看位置和未匹配项。", "常做的整组实验可保存到「实验备料清单」。"], "note": "名称含逗号时请关闭逗号分隔。"}, "favorites": {"title": "我的常用试剂", "steps": ["打开药品详情，点「☆ 常用」加入当前个人清单。", "在「我的常用试剂」切换、新建个人清单。", "换设备前导出 JSON，在新浏览器导入。"], "note": "收藏保存在当前浏览器，和云端共享的实验备料清单分开。"}, "aliases": {"title": "我的别名", "steps": ["查到药品后，在详情的「我的别名」填写常用叫法。", "保存后可用这个叫法查询。", "用别名页面的导出、导入进行备份。"], "note": "个人别名仅本浏览器可见；全组别名请在瓶签资料中补录。"}, "details": {"title": "药品详情", "steps": ["先核对名称、编号、CAS 与瓶签提示。", "按照登记柜层找实物。临时取用点「共享取用 / 归还」。", "需要补资料、永久换位置或耗尽时，操作对应编号。"], "note": "同名试剂可能有多条登记，位置和数量须核对实物。"}, "inventory": {"title": "库存管理", "steps": ["用名称、编号、CAS 或位置筛选登记。", "点对应条目的补录、移动、耗尽或恢复。", "勾选多条可批量移动；新到多种试剂可批量新增。"], "note": "在用、已移出和变更记录分开查看；保存需要设备授权。"}, "add": {"title": "新增试剂", "steps": ["拍照识别或手动填写瓶签名称及产品资料。", "填写实际余量及单位，选择或自定义柜子、层号和抽屉。", "核对自动识别内容，再点「保存」。"], "note": "每条有独立编号。缺失信息留空，避免把已有瓶重复登记。"}, "move": {"title": "移动与自定义位置", "steps": ["核对当前试剂编号和原位置。", "选择目标区域和具体位置；新柜子或抽屉选择「自定义」。", "填好实际位置后保存。"], "note": "临时拿走请登记共享取用；「移动」用于永久调整存放位置。"}, "bottle": {"title": "补充瓶签资料", "steps": ["从详情进入「补充 / 编辑资料」，核对顶部编号。", "拍照或手动补充名称、CAS、品牌、规格、余量等。", "核对瓶签后保存，只更新当前编号。"], "note": "名称、CAS 或水合状态仍有冲突时，保留待核提示。"}, "ocr": {"title": "拍照识别瓶签", "steps": ["一次拍清一瓶，正对文字并避开反光。", "默认本机识别；需要时点「AI 识别」并确认发送当前照片。", "逐项核对候选结果，再勾选填入或保存。"], "note": "识别结果会出错。既有资料须选择更新字段，新增时优先填写空栏。"}, "bulkMove": {"title": "批量移动", "steps": ["在库存管理的在用列表勾选试剂，可跨筛选保留勾选。", "点「批量移动」，填写共同目标柜子和抽屉。", "预览、勾选核对确认，再保存整批。"], "note": "一次最多50条。某条已被别人修改时整批停止，重新同步核对后再操作。"}, "bulkAdd": {"title": "批量新增", "steps": ["按「名称、CAS、包装规格、库存量、品牌、纯度、英文名」顺序从 Excel 复制多行。", "粘贴后选择共同目标位置，点「预览并核对」。", "检查每行、重复登记提示和单位，确认后保存。"], "note": "名称必填，其余可空。一次最多50条，目前使用粘贴方式，不直接上传 xlsx。"}, "templates": {"title": "实验备料清单", "steps": ["新建清单，填写实验名称，每行一种试剂。", "保存后点「查整组试剂」，查看各项位置和缺药情况。", "未登记的试剂可申请采购，点检索结果可查看具体瓶号。"], "note": "云端清单供授权成员跨设备共享；创建者和管理员可编辑或删除。"}, "loans": {"title": "全组共享取用", "steps": ["打开具体编号的药品详情，点「共享取用 / 归还」。", "填写向组员显示的称呼，确认已取出。", "用完放回显示的柜层，再由原登记设备或管理员确认归还。"], "note": "首页可查正在使用及最近归还记录。临时取用不扣库存、不改柜层，同一编号不能重复取出。"}, "personal": {"title": "个人归还提醒", "steps": ["查询或打开药品详情后，可在个人提醒里记录取出。", "下次打开时确认未取出、已取出或已放回。", "多人共用浏览器时切换个人清单。"], "note": "这是当前浏览器的个人提醒；需要全组可见请使用「共享取用」。"}, "methods": {"title": "论文试剂助手", "steps": ["选择或粘贴一张完整 Methods 截图。", "点 AI 识别并确认发送；也可手动添加试剂。", "核对试剂、位置、用量和步骤后，复制清单保存。"], "note": "截图确认后交给 Cloudflare。摩尔量本地换算，称量前核对化学式、水合物、纯度和原文；退出前先复制结果。"}, "purchase": {"title": "缺药与采购", "steps": ["填写药品名称、需求量、规格和采购备注后提交。", "查看在途需求和库存，避免重复申请。", "管理员更新下单、到货进度；到货后从该需求拍照或手动入库。"], "note": "采购清单仅授权成员可见；系统不会向商家下单或付款。"}, "auth": {"title": "设备授权", "steps": ["用常用浏览器生成设备码，复制发给管理员。", "管理员授权后回原浏览器点「刷新权限」。", "手机和电脑分别授权，无需 GitHub 账号。"], "note": "示意图为虚拟设备码。组员不用导入管理员授权文件。"}, "admin": {"title": "成员授权与备注", "steps": ["管理员首次在自己的浏览器导入授权文件。", "粘贴成员设备码，填写成员称呼或设备备注后授权。", "已登记设备可修改备注、撤销权限或重新启用。"], "note": "备注仅管理员可见，不会直接显示在共享取用中。授权文件请自行保管。"}, "locations": {"title": "存放位置管理", "steps": ["管理员进入库存管理的「存放位置管理」。", "选择柜子或抽屉改名，其中在用试剂的位置会同步更新。", "删除不用的位置前，先移动其中所有在用试剂。"], "note": "原有柜子和层号也可改名；历史记录保留当时的位置名称。"}, "audit": {"title": "操作人追溯", "steps": ["管理员进入库存管理的「操作人追溯」或变更记录。", "按操作人、药品、编号、位置和操作类型筛选。", "需要时展开「查看操作详情」，继续加载较早记录。"], "note": "新操作保留当时的设备备注。旧操作按当前备注回查；共用设备无法区分实际使用人。"}, "share": {"title": "分享与二维码", "steps": ["点击主页底部的「分享」按钮。", "复制查询网址或让其他人扫描页面中的二维码。", "接收者可直接查询；修改库存仍需要设备授权。"], "note": "分享查询页面不会把管理员权限转给对方。"}};
+ const docs={"search": {"title": "查询试剂", "steps": ["输入药名、别名、CAS 或登记编号，点「查询」。", "点结果中的药名，核对具体柜子、层号和编号。", "未查到时清除区域和资料筛选，再换别名试一次。"], "note": "查询无需授权。「暂无」仅表示清单里未找到匹配登记。"}, "batchQuery": {"title": "多种试剂一次查询", "steps": ["点「批量查询」，每行填一种，也可粘贴 Excel 单列。", "点「一次查询」，逐项查看位置和未匹配项。", "常做的整组实验可保存到「实验备料清单」。"], "note": "名称含逗号时请关闭逗号分隔。"}, "favorites": {"title": "我的常用试剂", "steps": ["打开药品详情，点「☆ 常用」加入当前个人清单。", "在「我的常用试剂」切换、新建个人清单。", "换设备前导出 JSON，在新浏览器导入。"], "note": "收藏保存在当前浏览器，和云端共享的实验备料清单分开。"}, "aliases": {"title": "我的别名", "steps": ["查到药品后，在详情的「我的别名」填写常用叫法。", "保存后可用这个叫法查询。", "用别名页面的导出、导入进行备份。"], "note": "个人别名仅本浏览器可见；全组别名请在瓶签资料中补录。"}, "details": {"title": "药品详情", "steps": ["先核对名称、编号、CAS 与瓶签提示。", "按照登记柜层找实物。临时取用点「共享取用 / 归还」。", "需要补资料、永久换位置或耗尽时，操作对应编号。"], "note": "同名试剂可能有多条登记，位置和数量须核对实物。"}, "inventory": {"title": "库存管理", "steps": ["用名称、编号、CAS 或位置筛选登记。", "点对应条目的补录、移动、耗尽或恢复。", "勾选多条可批量移动；新到多种试剂可批量新增。"], "note": "在用、已移出和变更记录分开查看；保存需要设备授权。"}, "add": {"title": "新增试剂", "steps": ["拍照识别或手动填写瓶签名称及产品资料。", "填写实际余量及单位，选择或自定义柜子、层号和抽屉。", "核对自动识别内容，再点「保存」。"], "note": "每条有独立编号。缺失信息留空，避免把已有瓶重复登记。"}, "move": {"title": "移动与自定义位置", "steps": ["核对当前试剂编号和原位置。", "选择目标区域和具体位置；新柜子或抽屉选择「自定义」。", "填好实际位置后保存。"], "note": "临时拿走请登记共享取用；「移动」用于永久调整存放位置。"}, "bottle": {"title": "补充瓶签资料", "steps": ["从详情进入「补充 / 编辑资料」，核对顶部编号。", "直接修改药品主名称，也可拍照补充 CAS、品牌、规格、余量等。", "核对瓶签后保存，只更新当前编号。"], "note": "名称、CAS 或水合状态仍有冲突时，保留待核提示。"}, "ocr": {"title": "拍照识别瓶签", "steps": ["一次拍清一瓶，正对文字并避开反光。", "默认本机识别；需要时点「AI 识别」并确认发送当前照片。", "逐项核对候选结果，再勾选填入或保存。"], "note": "识别结果会出错。既有资料须选择更新字段，新增时优先填写空栏。"}, "bulkMove": {"title": "批量移动", "steps": ["在库存管理的在用列表勾选试剂，可跨筛选保留勾选。", "点「批量移动」，填写共同目标柜子和抽屉。", "预览、勾选核对确认，再保存整批。"], "note": "一次最多50条。某条已被别人修改时整批停止，重新同步核对后再操作。"}, "bulkAdd": {"title": "批量新增", "steps": ["按「名称、CAS、包装规格、库存量、品牌、纯度、英文名」顺序从 Excel 复制多行。", "粘贴后选择共同目标位置，点「预览并核对」。", "检查每行、重复登记提示和单位，确认后保存。"], "note": "名称必填，其余可空。一次最多50条，目前使用粘贴方式，不直接上传 xlsx。"}, "templates": {"title": "实验备料清单", "steps": ["新建清单，填写实验名称，每行一种试剂。", "保存后点「查整组试剂」，查看各项位置和缺药情况。", "未登记的试剂可申请采购，点检索结果可查看具体瓶号。"], "note": "云端清单供授权成员跨设备共享；创建者和管理员可编辑或删除。"}, "loans": {"title": "全组共享取用", "steps": ["打开具体编号的药品详情，点「共享取用 / 归还」。", "填写向组员显示的称呼，确认已取出。", "用完放回显示的柜层，再由原登记设备或管理员确认归还。"], "note": "首页可查正在使用及最近归还记录。临时取用不扣库存、不改柜层，同一编号不能重复取出。"}, "personal": {"title": "个人归还提醒", "steps": ["查询或打开药品详情后，可在个人提醒里记录取出。", "下次打开时确认未取出、已取出或已放回。", "多人共用浏览器时切换个人清单。"], "note": "这是当前浏览器的个人提醒；需要全组可见请使用「共享取用」。"}, "methods": {"title": "论文试剂助手", "steps": ["选择或粘贴一张完整 Methods 截图。", "点 AI 识别并确认发送；也可手动添加试剂。", "核对试剂、位置、用量和步骤后，复制清单保存。"], "note": "截图确认后交给 Cloudflare。摩尔量本地换算，称量前核对化学式、水合物、纯度和原文；退出前先复制结果。"}, "purchase": {"title": "缺药与采购", "steps": ["填写药品名称、需求量、规格和采购备注后提交。", "查看在途需求和库存，避免重复申请。", "管理员更新下单、到货进度；到货后从该需求拍照或手动入库。"], "note": "采购清单仅授权成员可见；系统不会向商家下单或付款。"}, "auth": {"title": "设备授权", "steps": ["用常用浏览器生成设备码，复制发给管理员。", "管理员授权后回原浏览器点「刷新权限」。", "手机和电脑分别授权，无需 GitHub 账号。"], "note": "示意图为虚拟设备码。组员不用导入管理员授权文件。"}, "admin": {"title": "成员授权与备注", "steps": ["管理员首次在自己的浏览器导入授权文件。", "粘贴成员设备码，填写成员称呼或设备备注后授权。", "已登记设备可修改备注、撤销权限或重新启用。"], "note": "备注仅管理员可见，不会直接显示在共享取用中。授权文件请自行保管。"}, "locations": {"title": "存放位置管理", "steps": ["管理员进入库存管理的「存放位置管理」。", "选择柜子或抽屉改名，其中在用试剂的位置会同步更新。", "删除不用的位置前，先移动其中所有在用试剂。"], "note": "原有柜子和层号也可改名；历史记录保留当时的位置名称。"}, "audit": {"title": "操作人追溯", "steps": ["管理员进入库存管理的「操作人追溯」或变更记录。", "按操作人、药品、编号、位置和操作类型筛选。", "需要时展开「查看操作详情」，继续加载较早记录。"], "note": "新操作保留当时的设备备注。旧操作按当前备注回查；共用设备无法区分实际使用人。"}, "share": {"title": "分享与二维码", "steps": ["点击主页底部的「分享」按钮。", "复制查询网址或让其他人扫描页面中的二维码。", "接收者可直接查询；修改库存仍需要设备授权。"], "note": "分享查询页面不会把管理员权限转给对方。"}};
  function help(key){
   const d=docs[key],el=document.createElement('details');el.className='featureHelp';el.dataset.helpFeature=key;
   el.innerHTML='<summary>怎么用 · '+esc(d.title)+'</summary><ol>'+d.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><p class="helpNote">'+esc(d.note)+'</p><figure><a target="_blank" rel="noopener" href="help/'+key+'.png"><img loading="lazy" src="help/'+key+'.png" alt="'+esc(d.title)+'手机操作示意"></a><figcaption>手机操作示意 · 演示数据 · 橙框为重点 · 点击图片放大</figcaption></figure>';
