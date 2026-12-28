@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-w0Wqggql+nRUl/04d5BnYErhCSD4VwefsRnj97xqmsY='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-RwQ1Js9t/tsXJyp6RbkTRqZfn7DxYWhx92Q/w6w3KJY='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -515,6 +515,7 @@ body[data-page=home] .head .homeLink{background:#e7f4ec;color:#096c50}
 
 .homeUtility #share span{display:inline}.homeStockNote:before{content:" · "}body[data-page=home] .homeLink span{display:none}body[data-page=home] .homeLink:before{content:"主页"}@media(max-width:650px){.homeStockNote{display:block;margin-top:4px;font-size:11px}.homeStockNote:before{content:""}}
 #requestAccessBox .field{width:100%;margin:6px 0 12px}#requestAccessBox h3{margin-bottom:8px}.requestPick{display:flex;align-items:center;gap:8px;font-weight:600}.requestPick input{width:20px;height:20px;accent-color:#08785e}#requestAccessBox .source{overflow-wrap:anywhere}#requestAccessBox .smallhead{flex-wrap:wrap;gap:8px}#requestAccessError{color:#a33321}
+.identityControls{margin-top:20px;padding-top:15px;border-top:1px solid #d7e5dd}.identityControls button{margin:6px 6px 6px 0}#identityBackupForm label{display:block;margin:14px 0}#identityBackupForm input{display:block;width:100%;margin-top:6px}#identityBackupError{color:#a33321}
 </style>
 </head>
 <body data-page="home">
@@ -1118,23 +1119,111 @@ const fmtCode=s=>s.toUpperCase().match(/.{1,4}/g).join('-');
 let device=null,verified='viewer',revision=0,deviceCode='',skew=0,live=false,devices=[],lastCheck=0;
 const invited=location.hash==='#join'||location.hash.startsWith('#lab=');
 if(invited)history.replaceState(null,'',location.pathname);
-function keyStore(action='get',value=null){
- return new Promise((ok,no)=>{
-  const fail=()=>no(Error('当前浏览器无法保存设备授权，请在普通浏览窗口中允许网站存储。'));
-  const req=indexedDB.open('612-lab-device-v3',1);
-  req.onupgradeneeded=()=>req.result.createObjectStore('keys');
+function identityStore612(dbName,action='get',value=null){
+ return new Promise((resolve,reject)=>{
+  const fail=()=>reject(Error('无法读取或保存设备身份，请允许网站存储，或使用授权备份恢复。'));
+  let req;try{req=indexedDB.open(dbName,1)}catch{return fail()}
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('keys'))req.result.createObjectStore('keys')};
   req.onerror=req.onblocked=fail;
   req.onsuccess=()=>{
    const db=req.result;
    try{
-    const tx=db.transaction('keys',action==='get'?'readonly':'readwrite'),s=tx.objectStore('keys');
-    const v=action==='put'?s.put(value,'current'):s[action]('current');
-    tx.oncomplete=()=>{db.close();ok(v.result)};
-    tx.onabort=tx.onerror=()=>{db.close();fail()};
+    const tx=db.transaction('keys',action==='get'?'readonly':'readwrite'),store=tx.objectStore('keys');let result;
+    if(action==='ensure'){
+     const read=store.get('current');read.onsuccess=()=>{result=read.result||value;if(!read.result)store.put(value,'current')};
+    }else{const op=action==='put'?store.put(value,'current'):store[action]('current');op.onsuccess=()=>result=action==='put'?value:op.result}
+    tx.oncomplete=()=>{db.close();resolve(result)};tx.onabort=tx.onerror=()=>{db.close();fail()};
    }catch{db.close();fail()}
-  };
- });
+  }
+ })
 }
+async function keyStore(action='get',value=null){
+ const primary='612-lab-device-v3',mirror='612-lab-device-mirror-v1';
+ const valid=who=>{if(who&&(!who.pub||!who.key||who.key.type!=='private'))throw Error('设备身份数据异常，请恢复备份。');return who};
+ if(action==='delete'){await Promise.all([identityStore612(primary,'delete'),identityStore612(mirror,'delete')]);return}
+ if(action==='get'){
+  let who,problem;
+  try{who=valid(await identityStore612(primary))}catch(e){problem=e}
+  if(who){await identityStore612(mirror,'put',who).catch(()=>{});return who}
+  const other=valid(await identityStore612(mirror));
+  if(other){const restored=await identityStore612(primary,'ensure',other).catch(()=>other);return valid(restored)}
+  if(problem)throw problem;
+  return null
+ }
+ const stored=valid(await identityStore612(primary,action,value));
+ await identityStore612(mirror,'put',stored).catch(()=>{});
+ return stored
+}
+let creatingIdentity612=null,identityLoadError612='';
+async function ensureDevice612(){
+ if(creatingIdentity612)return creatingIdentity612;
+ creatingIdentity612=(async()=>{
+  const create=async()=>{
+   const existing=await keyStore();if(existing)return existing;
+   const pair=await crypto.subtle.generateKey(algorithm,true,['sign','verify']);
+   const candidate={pub:bytes64(await crypto.subtle.exportKey('spki',pair.publicKey)),key:pair.privateKey};
+   return keyStore('ensure',candidate)
+  };
+  try{
+   const who=navigator.locks?.request?await navigator.locks.request('lab612.identity.v3',create):await create();
+   device=who;deviceCode=await shortCode(who.pub);identityLoadError612='';
+   try{await navigator.storage?.persist?.()}catch{}
+   try{await identify()}catch{live=false}
+   return who
+  }finally{creatingIdentity612=null}
+ })();
+ return creatingIdentity612
+}
+async function backupCipher612(password,salt,usage){
+ const material=await crypto.subtle.importKey('raw',utf8.encode(password),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,[usage])
+}
+async function makeDeviceBackup612(who,password){
+ if(!who||who.pub===rootPub||!who.key.extractable)throw Error('旧版身份不能导出。当前设备码将继续保留；管理员请使用原管理员授权文件恢复。');
+ if(password.length<8)throw Error('备份密码至少8位，请单独记好。');
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const payload={format:'lab612-device-key-v1',publicKey:who.pub,privateKey:bytes64(await crypto.subtle.exportKey('pkcs8',who.key))};
+ const key=await backupCipher612(password,salt,'encrypt');
+ const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,utf8.encode(JSON.stringify(payload)));
+ return {format:'lab612-device-backup-v1',iterations:600000,salt:bytes64(salt),iv:bytes64(iv),ciphertext:bytes64(ciphertext)}
+}
+async function readDeviceBackup612(data,password){
+ if(data?.format!=='lab612-device-backup-v1'||data.iterations!==600000||typeof data.ciphertext!=='string'||data.ciphertext.length>8000||typeof data.salt!=='string'||data.salt.length>32||typeof data.iv!=='string'||data.iv.length>24)throw Error('备份文件格式不正确。');
+ const salt=binary64(data.salt),iv=binary64(data.iv);
+ if(salt.length!==16||iv.length!==12)throw Error('备份文件格式不正确。');
+ let payload;
+ try{const key=await backupCipher612(password,salt,'decrypt');const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,binary64(data.ciphertext));payload=JSON.parse(new TextDecoder().decode(plain))}catch{throw Error('密码不正确或备份文件损坏。')}
+ if(payload.format!=='lab612-device-key-v1'||typeof payload.publicKey!=='string'||payload.publicKey.length>160||typeof payload.privateKey!=='string'||payload.privateKey.length>1000||payload.publicKey===rootPub)throw Error('请用成员设备备份恢复；管理员使用原管理员授权文件。');
+ const key=await crypto.subtle.importKey('pkcs8',binary64(payload.privateKey),algorithm,true,['sign']);
+ const pub=await crypto.subtle.importKey('spki',binary64(payload.publicKey),algorithm,false,['verify']),challenge=crypto.getRandomValues(new Uint8Array(32)),signature=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,challenge);
+ if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pub,signature,challenge))throw Error('备份身份不匹配。');
+ return {key,pub:payload.publicKey}
+}
+function identityBackupPanel612(restore=false){
+ const who=device;
+ modal(restore?'恢复设备授权':'备份设备授权','<h2>'+(restore?'恢复原设备码':'下载加密授权备份')+'</h2><p class="fine">'+(restore?'选择自己保存的备份文件，输入备份密码。恢复后使用原设备码，权限以管理员当前设置为准。':'备份仅在本浏览器中生成，不上传服务器。请保存文件并记住密码，不要转发给其他人。')+'</p><form id="identityBackupForm">'+(restore?'<label>加密备份文件<input id="identityBackupFile" type="file" accept=".json,application/json" required></label>':'')+'<label>备份密码<input class="field" id="identityBackupPassword" type="password" autocomplete="new-password" minlength="8" required></label>'+(!restore?'<label>再输入一次密码<input class="field" id="identityBackupAgain" type="password" autocomplete="new-password" minlength="8" required></label>':'')+'<p id="identityBackupError" role="alert"></p><button type="submit" class="primary">'+(restore?'恢复此身份':'下载备份文件')+'</button></form><p class="fine">清除全部网站数据或换浏览器后，需要备份才能恢复原身份。旧版不可导出身份继续保留原码；管理员用原授权文件恢复。</p>');
+ stockView='identityBackup';
+ $('identityBackupForm').onsubmit=async e=>{
+  e.preventDefault();const form=e.target,btn=form.querySelector('[type=submit]'),password=$('identityBackupPassword').value;btn.disabled=true;$('identityBackupError').textContent='';
+  try{
+   if(restore){
+    const file=$('identityBackupFile').files[0];if(!file||file.size>16000)throw Error('请选择正确的授权备份文件。');
+    const recovered=await readDeviceBackup612(JSON.parse(await file.text()),password),code=await shortCode(recovered.pub);
+    if(device&&device.pub!==recovered.pub&&!confirm('恢复后将切换为备份中的设备身份，是否继续？'))return;
+    await keyStore('put',recovered);device=recovered;deviceCode=code;identityLoadError612='';verified='viewer';revision=0;live=false;ownAccess612=null;devices=[];queueAccess612=[];
+    try{await identify();await loadMembers('已恢复原设备码。权限以管理员当前设置为准。')}catch{authPanel('已恢复原设备码，联网后刷新权限即可。')}
+   }else{
+    if(password!==$('identityBackupAgain').value)throw Error('两次密码不一致。');
+    const data=await makeDeviceBackup612(who,password);
+    const href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),a=document.createElement('a');
+    a.href=href;a.download='612设备授权备份-'+(await shortCode(who.pub)).slice(-6)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(href),30000);
+    form.reset();panel.dataset.dirty='';toast('备份已生成，请妥善保存文件和密码');
+   }
+  }catch(err){if($('identityBackupError'))$('identityBackupError').textContent=err.message||'无法读取备份文件。'}
+  finally{btn.disabled=false}
+ }
+}
+
 async function shortCode(pub){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',binary64(pub))).slice(0,12),v=>v.toString(16).padStart(2,'0')).join('')}
 const feedback={
  workChanged:'记录已变化，请刷新后重试。',alreadyTaken:'这条试剂已登记取出，请刷新查看取用记录。',workRole:'只有原登记设备或管理员可修改此记录。',labwork:'请核对称呼、实验名称和清单内容。',accessRequest:'请检查称呼、设备说明和申请内容。',accessChanged:'申请状态已变化，请刷新后重新核对。',purchase:'请检查名称、规格和需求量，不要填写联系方式。',purchaseChanged:'此需求已更新，请刷新采购清单后核对。',purchaseDuplicate:'已有相同需求，请刷新后核对。',purchaseRole:'仅管理员可修改此进度。',
@@ -1170,7 +1259,7 @@ async function identify(who=device,keep=false){
   await keyStore('put',who);device=who;
  }
  if(who!==device)return;
- verified=info.role;deviceCode=info.code;revision=info.revision;live=true;lastCheck=Date.now();
+ identityLoadError612='';verified=info.role;deviceCode=info.code;revision=info.revision;live=true;lastCheck=Date.now();
  if(info.feed)acceptFeed(info.feed,true);
  updateStatus();
 }
@@ -1223,6 +1312,7 @@ function authPanel(hint=''){
  let html='<section class="labAccess"><h2>'+(admin?'成员授权':editor?'本机已获库存权限':'连接与授权')+'</h2>';
  html+='<p>'+(admin?'每台设备授权一次。成员可新增、移动、耗尽和恢复试剂。只有你能管理这些权限。':editor?'可直接保存库存变更。更换浏览器或清除网站数据后，需重新授权。':'所有人可查询。要修改库存，生成设备码后提交授权申请，管理员会集中授权，无需 GitHub 账号。')+'</p>';
  if(hint)html+='<div class="hint">'+esc(hint)+'</div>';
+ if(identityLoadError612)html+='<p class="hint warn">'+esc(identityLoadError612)+'</p>';
  if(!admin){
   if(deviceCode)html+='<div class="deviceCard"><div class="smallhead"><b>本机设备码</b>'+cmd('copyCode','复制设备码')+'</div><input id="deviceCode" aria-label="本机设备码" readonly value="'+fmtCode(deviceCode)+'"><div class="fine">'+(editor?'此权限仅限当前浏览器使用。':revision?'本机授权已撤销，请联系管理员。':'管理员授权后，点下方“刷新权限”。电脑和手机分别授权。')+'</div></div>';
   else html+='<div class="panelActions">'+cmd('makeCode','开始申请授权','','primary')+'</div>';
@@ -1233,7 +1323,7 @@ function authPanel(hint=''){
   html+=devices.map(x=>'<div class="record"><div class="smallhead"><b>'+esc(x.label)+'</b>'+cmd(x.enabled?'revoke':'enable',x.enabled?'撤销权限':'重新授权',x.code,x.enabled?'mini danger':'mini')+cmd('renameMember','修改备注',x.code,'mini')+'</div><div class="source">'+fmtCode(x.code)+'</div><div class="source">'+(x.enabled?'已授权':'已撤销')+' · '+stamp(x.changed)+'</div></div>').join('')||'<p class="fine">还没有授权设备。</p>';
   html+='</div>';
  }
- html+='<div id="linkError" role="alert"></div>';
+ html+='<div class="identityControls"><h3>固定设备码与恢复</h3><p class="fine">本浏览器会优先恢复已有设备码。需要时先保存自己的授权备份。</p>'+((device&&device.pub!==rootPub&&device.key.extractable)?cmd('deviceBackup','备份设备授权','','outline'):'')+cmd('deviceRestore','恢复设备授权','','outline')+(device&&!device.key.extractable?'<p class="fine">当前为旧版不可导出身份，原设备码保持不变。管理员请保留原管理员授权文件。</p>':'')+'</div><div id="linkError" role="alert"></div>';
  if(device)html+='<div class="panelActions">'+cmd('refreshRole',admin?'重新连接':'刷新权限','','primary')+cmd('forget','清除本机授权','','outline')+'</div>';
  if(!admin)html+=keyInput;
  html+='</section>';modal(admin?'库存管理员':editor?'我的权限':'设备授权',html);renderAccessRequests612();
@@ -1284,10 +1374,8 @@ async function routeAccess(task,id,btn){
    try{await navigator.clipboard.writeText(labHome+'#join');toast('成员连接链接已复制')}catch{prompt('请复制成员连接链接',labHome+'#join')}
   }else if(task==='makeCode'){
 
-   const keys=await crypto.subtle.generateKey(algorithm,false,['sign','verify']);
-   const fresh={pub:bytes64(await crypto.subtle.exportKey('spki',keys.publicKey)),key:keys.privateKey};
-   await keyStore('put',fresh);device=fresh;deviceCode=await shortCode(device.pub);revision=0;verified='viewer';live=false;ownAccess612=null;
-   if(panel.open&&stockView==='auth')authPanel();
+   await ensureDevice612();
+   if(panel.open&&stockView==='auth')await loadMembers('已保留本浏览器设备码，不会重复生成。');
   }else if(task==='copyCode'){
    const el=$('deviceCode');el.select();try{await navigator.clipboard.writeText(el.value);toast('设备码已复制')}catch{toast('请复制选中的设备码')}
   }else if(task==='refreshRole'){
@@ -1313,13 +1401,15 @@ async function initDevice(){
  if(location.origin!==labOrigin)return;
 
  try{
-  device=await keyStore();
-  if(device){
-   deviceCode=await shortCode(device.pub);
-   await identify();
+  const stored=await keyStore();
+  if(!device&&stored)device=stored;
+  const current=device;
+  if(current){
+   const code=await shortCode(current.pub);
+   if(current===device){deviceCode=code;await identify(current)}
   }
- }catch{live=false}
- updateStatus();if(invited&&!panel.open){authPanel();if(verified==='admin'&&live)loadMembers().catch(authError)}
+ }catch(e){live=false;identityLoadError612=e.message}
+ updateStatus();if(invited&&!panel.open){authPanel();if(device)loadMembers().catch(authError)}
 }
 let stockView='',returnView='active',hubSearch='',saving=false,cloudCursor=0;
 received=emptyStock;
@@ -2089,6 +2179,8 @@ function routeStock(e){
  if(task==='workLoans')return labWorkPanel('loans');
  if(task==='sharedItem')return labWorkPanel('loans',id);
  if(task==='workLookup'){panel.close();searchFor(id);return}
+ if(task==='deviceBackup')return identityBackupPanel612(false);
+ if(task==='deviceRestore')return identityBackupPanel612(true);
  if(task==='audit')return auditPanel(id||'');
  if(task==='batchAdd')return batchPanel('add');
  if(task==='positions')return positionPanel();
@@ -2555,7 +2647,7 @@ $('methodsBtn').onclick=()=>{openMethods612();if(!available)syncStock()};
 
 
 (()=>{
- const docs={"search": {"title": "查询试剂", "steps": ["输入药名、别名、CAS 或登记编号，点「查询」。", "点结果中的药名，核对具体柜子、层号和编号。", "未查到时清除区域和资料筛选，再换别名试一次。"], "note": "查询无需授权。「暂无」仅表示清单里未找到匹配登记。"}, "batchQuery": {"title": "多种试剂一次查询", "steps": ["点「批量查询」，每行填一种，也可粘贴 Excel 单列。", "点「一次查询」，逐项查看位置和未匹配项。", "常做的整组实验可保存到「实验备料清单」。"], "note": "名称含逗号时请关闭逗号分隔。"}, "favorites": {"title": "我的常用试剂", "steps": ["打开药品详情，点「☆ 常用」加入当前个人清单。", "在「我的常用试剂」切换、新建个人清单。", "换设备前导出 JSON，在新浏览器导入。"], "note": "收藏保存在当前浏览器，和云端共享的实验备料清单分开。"}, "aliases": {"title": "我的别名", "steps": ["查到药品后，在详情的「我的别名」填写常用叫法。", "保存后可用这个叫法查询。", "用别名页面的导出、导入进行备份。"], "note": "个人别名仅本浏览器可见；全组别名请在瓶签资料中补录。"}, "details": {"title": "药品详情", "steps": ["先核对名称、编号、CAS 与瓶签提示。", "按照登记柜层找实物。临时取用点「共享取用 / 归还」。", "需要补资料、永久换位置或耗尽时，操作对应编号。"], "note": "同名试剂可能有多条登记，位置和数量须核对实物。"}, "inventory": {"title": "库存管理", "steps": ["用名称、编号、CAS 或位置筛选登记。", "点对应条目的补录、移动、耗尽或恢复。", "勾选多条可批量移动；新到多种试剂可批量新增。"], "note": "在用、已移出和变更记录分开查看；保存需要设备授权。"}, "add": {"title": "新增试剂", "steps": ["拍照识别或手动填写瓶签名称及产品资料。", "填写实际余量及单位，选择或自定义柜子、层号和抽屉。", "核对自动识别内容，再点「保存」。"], "note": "每条有独立编号。缺失信息留空，避免把已有瓶重复登记。"}, "move": {"title": "移动与自定义位置", "steps": ["核对当前试剂编号和原位置。", "选择目标区域和具体位置；新柜子或抽屉选择「自定义」。", "填好实际位置后保存。"], "note": "临时拿走请登记共享取用；「移动」用于永久调整存放位置。"}, "bottle": {"title": "补充瓶签资料", "steps": ["从详情进入「补充 / 编辑资料」，核对顶部编号。", "直接修改药品主名称，也可拍照补充 CAS、品牌、规格、余量等。", "核对瓶签后保存，只更新当前编号。"], "note": "名称、CAS 或水合状态仍有冲突时，保留待核提示。"}, "ocr": {"title": "拍照识别瓶签", "steps": ["一次拍清一瓶，正对文字并避开反光。", "默认本机识别；需要时点「AI 识别」并确认发送当前照片。", "逐项核对候选结果，再勾选填入或保存。"], "note": "识别结果会出错。既有资料须选择更新字段，新增时优先填写空栏。"}, "bulkMove": {"title": "批量移动", "steps": ["在库存管理的在用列表勾选试剂，可跨筛选保留勾选。", "点「批量移动」，填写共同目标柜子和抽屉。", "预览、勾选核对确认，再保存整批。"], "note": "一次最多50条。某条已被别人修改时整批停止，重新同步核对后再操作。"}, "bulkAdd": {"title": "批量新增", "steps": ["按「名称、CAS、包装规格、库存量、品牌、纯度、英文名」顺序从 Excel 复制多行。", "粘贴后选择共同目标位置，点「预览并核对」。", "检查每行、重复登记提示和单位，确认后保存。"], "note": "名称必填，其余可空。一次最多50条，目前使用粘贴方式，不直接上传 xlsx。"}, "templates": {"title": "实验备料清单", "steps": ["新建清单，填写实验名称，每行一种试剂。", "保存后点「查整组试剂」，查看各项位置和缺药情况。", "未登记的试剂可申请采购，点检索结果可查看具体瓶号。"], "note": "云端清单供授权成员跨设备共享；创建者和管理员可编辑或删除。"}, "loans": {"title": "全组共享取用", "steps": ["打开具体编号的药品详情，点「共享取用 / 归还」。", "填写向组员显示的称呼，确认已取出。", "用完放回显示的柜层，再由原登记设备或管理员确认归还。"], "note": "首页可查正在使用及最近归还记录。临时取用不扣库存、不改柜层，同一编号不能重复取出。"}, "personal": {"title": "个人归还提醒", "steps": ["查询或打开药品详情后，可在个人提醒里记录取出。", "下次打开时确认未取出、已取出或已放回。", "多人共用浏览器时切换个人清单。"], "note": "这是当前浏览器的个人提醒；需要全组可见请使用「共享取用」。"}, "methods": {"title": "论文试剂助手", "steps": ["选择或粘贴一张完整 Methods 截图。", "点 AI 识别并确认发送；也可手动添加试剂。", "核对试剂、位置、用量和步骤后，复制清单保存。"], "note": "截图确认后交给 Cloudflare。摩尔量本地换算，称量前核对化学式、水合物、纯度和原文；退出前先复制结果。"}, "purchase": {"title": "缺药与采购", "steps": ["填写药品名称、需求量、规格和采购备注后提交。", "查看在途需求和库存，避免重复申请。", "管理员更新下单、到货进度；到货后从该需求拍照或手动入库。"], "note": "采购清单仅授权成员可见；系统不会向商家下单或付款。"}, "auth": {"title": "设备授权", "steps": ["生成本机设备码，填写称呼和设备说明，提交授权申请。", "等待管理员集中授权，回原浏览器点「刷新申请状态 / 权限」。", "手机和电脑分别授权，无需 GitHub 账号。"], "note": "示意图为虚拟设备码。组员不用导入管理员授权文件。"}, "admin": {"title": "成员授权与备注", "steps": ["管理员首次在自己的浏览器导入授权文件。", "在待授权申请中勾选成员，逐条或统一授权。手动设备码授权仍保留。", "已登记设备可修改备注、撤销权限或重新启用。"], "note": "备注仅管理员可见，不会直接显示在共享取用中。授权文件请自行保管。"}, "locations": {"title": "存放位置管理", "steps": ["管理员进入库存管理的「存放位置管理」。", "选择柜子或抽屉改名，其中在用试剂的位置会同步更新。", "删除不用的位置前，先移动其中所有在用试剂。"], "note": "原有柜子和层号也可改名；历史记录保留当时的位置名称。"}, "audit": {"title": "操作人追溯", "steps": ["管理员进入库存管理的「操作人追溯」或变更记录。", "按操作人、药品、编号、位置和操作类型筛选。", "需要时展开「查看操作详情」，继续加载较早记录。"], "note": "新操作保留当时的设备备注。旧操作按当前备注回查；共用设备无法区分实际使用人。"}, "share": {"title": "分享与二维码", "steps": ["点击主页底部的「分享」按钮。", "复制查询网址或让其他人扫描页面中的二维码。", "接收者可直接查询；修改库存仍需要设备授权。"], "note": "分享查询页面不会把管理员权限转给对方。"}};
+ const docs={"search": {"title": "查询试剂", "steps": ["输入药名、别名、CAS 或登记编号，点「查询」。", "点结果中的药名，核对具体柜子、层号和编号。", "未查到时清除区域和资料筛选，再换别名试一次。"], "note": "查询无需授权。「暂无」仅表示清单里未找到匹配登记。"}, "batchQuery": {"title": "多种试剂一次查询", "steps": ["点「批量查询」，每行填一种，也可粘贴 Excel 单列。", "点「一次查询」，逐项查看位置和未匹配项。", "常做的整组实验可保存到「实验备料清单」。"], "note": "名称含逗号时请关闭逗号分隔。"}, "favorites": {"title": "我的常用试剂", "steps": ["打开药品详情，点「☆ 常用」加入当前个人清单。", "在「我的常用试剂」切换、新建个人清单。", "换设备前导出 JSON，在新浏览器导入。"], "note": "收藏保存在当前浏览器，和云端共享的实验备料清单分开。"}, "aliases": {"title": "我的别名", "steps": ["查到药品后，在详情的「我的别名」填写常用叫法。", "保存后可用这个叫法查询。", "用别名页面的导出、导入进行备份。"], "note": "个人别名仅本浏览器可见；全组别名请在瓶签资料中补录。"}, "details": {"title": "药品详情", "steps": ["先核对名称、编号、CAS 与瓶签提示。", "按照登记柜层找实物。临时取用点「共享取用 / 归还」。", "需要补资料、永久换位置或耗尽时，操作对应编号。"], "note": "同名试剂可能有多条登记，位置和数量须核对实物。"}, "inventory": {"title": "库存管理", "steps": ["用名称、编号、CAS 或位置筛选登记。", "点对应条目的补录、移动、耗尽或恢复。", "勾选多条可批量移动；新到多种试剂可批量新增。"], "note": "在用、已移出和变更记录分开查看；保存需要设备授权。"}, "add": {"title": "新增试剂", "steps": ["拍照识别或手动填写瓶签名称及产品资料。", "填写实际余量及单位，选择或自定义柜子、层号和抽屉。", "核对自动识别内容，再点「保存」。"], "note": "每条有独立编号。缺失信息留空，避免把已有瓶重复登记。"}, "move": {"title": "移动与自定义位置", "steps": ["核对当前试剂编号和原位置。", "选择目标区域和具体位置；新柜子或抽屉选择「自定义」。", "填好实际位置后保存。"], "note": "临时拿走请登记共享取用；「移动」用于永久调整存放位置。"}, "bottle": {"title": "补充瓶签资料", "steps": ["从详情进入「补充 / 编辑资料」，核对顶部编号。", "直接修改药品主名称，也可拍照补充 CAS、品牌、规格、余量等。", "核对瓶签后保存，只更新当前编号。"], "note": "名称、CAS 或水合状态仍有冲突时，保留待核提示。"}, "ocr": {"title": "拍照识别瓶签", "steps": ["一次拍清一瓶，正对文字并避开反光。", "默认本机识别；需要时点「AI 识别」并确认发送当前照片。", "逐项核对候选结果，再勾选填入或保存。"], "note": "识别结果会出错。既有资料须选择更新字段，新增时优先填写空栏。"}, "bulkMove": {"title": "批量移动", "steps": ["在库存管理的在用列表勾选试剂，可跨筛选保留勾选。", "点「批量移动」，填写共同目标柜子和抽屉。", "预览、勾选核对确认，再保存整批。"], "note": "一次最多50条。某条已被别人修改时整批停止，重新同步核对后再操作。"}, "bulkAdd": {"title": "批量新增", "steps": ["按「名称、CAS、包装规格、库存量、品牌、纯度、英文名」顺序从 Excel 复制多行。", "粘贴后选择共同目标位置，点「预览并核对」。", "检查每行、重复登记提示和单位，确认后保存。"], "note": "名称必填，其余可空。一次最多50条，目前使用粘贴方式，不直接上传 xlsx。"}, "templates": {"title": "实验备料清单", "steps": ["新建清单，填写实验名称，每行一种试剂。", "保存后点「查整组试剂」，查看各项位置和缺药情况。", "未登记的试剂可申请采购，点检索结果可查看具体瓶号。"], "note": "云端清单供授权成员跨设备共享；创建者和管理员可编辑或删除。"}, "loans": {"title": "全组共享取用", "steps": ["打开具体编号的药品详情，点「共享取用 / 归还」。", "填写向组员显示的称呼，确认已取出。", "用完放回显示的柜层，再由原登记设备或管理员确认归还。"], "note": "首页可查正在使用及最近归还记录。临时取用不扣库存、不改柜层，同一编号不能重复取出。"}, "personal": {"title": "个人归还提醒", "steps": ["查询或打开药品详情后，可在个人提醒里记录取出。", "下次打开时确认未取出、已取出或已放回。", "多人共用浏览器时切换个人清单。"], "note": "这是当前浏览器的个人提醒；需要全组可见请使用「共享取用」。"}, "methods": {"title": "论文试剂助手", "steps": ["选择或粘贴一张完整 Methods 截图。", "点 AI 识别并确认发送；也可手动添加试剂。", "核对试剂、位置、用量和步骤后，复制清单保存。"], "note": "截图确认后交给 Cloudflare。摩尔量本地换算，称量前核对化学式、水合物、纯度和原文；退出前先复制结果。"}, "purchase": {"title": "缺药与采购", "steps": ["填写药品名称、需求量、规格和采购备注后提交。", "查看在途需求和库存，避免重复申请。", "管理员更新下单、到货进度；到货后从该需求拍照或手动入库。"], "note": "采购清单仅授权成员可见；系统不会向商家下单或付款。"}, "auth": {"title": "设备授权", "steps": ["本浏览器会保留已有设备码；首次使用填写称呼和设备说明后申请授权。", "等待管理员集中授权，回原浏览器点「刷新申请状态 / 权限」。", "可导出的新身份请保存加密授权备份；换浏览器后可恢复原码，无需重复申请。"], "note": "示意图为虚拟设备码。组员不用导入管理员授权文件。"}, "admin": {"title": "成员授权与备注", "steps": ["管理员首次在自己的浏览器导入授权文件。", "在待授权申请中勾选成员，逐条或统一授权。手动设备码授权仍保留。", "已登记设备可修改备注、撤销权限或重新启用。"], "note": "备注仅管理员可见，不会直接显示在共享取用中。授权文件请自行保管。"}, "locations": {"title": "存放位置管理", "steps": ["管理员进入库存管理的「存放位置管理」。", "选择柜子或抽屉改名，其中在用试剂的位置会同步更新。", "删除不用的位置前，先移动其中所有在用试剂。"], "note": "原有柜子和层号也可改名；历史记录保留当时的位置名称。"}, "audit": {"title": "操作人追溯", "steps": ["管理员进入库存管理的「操作人追溯」或变更记录。", "按操作人、药品、编号、位置和操作类型筛选。", "需要时展开「查看操作详情」，继续加载较早记录。"], "note": "新操作保留当时的设备备注。旧操作按当前备注回查；共用设备无法区分实际使用人。"}, "share": {"title": "分享与二维码", "steps": ["点击主页底部的「分享」按钮。", "复制查询网址或让其他人扫描页面中的二维码。", "接收者可直接查询；修改库存仍需要设备授权。"], "note": "分享查询页面不会把管理员权限转给对方。"}, "deviceIdentity": {"title": "固定设备码与授权恢复", "steps": ["同一浏览器会优先复用原有身份，刷新和重复点击申请不再生成新码。", "新建的成员身份可下载加密授权备份，设置密码后自行保管文件。", "换浏览器或清空数据后，选择自己的备份并输入密码，即可恢复原码和管理员当前授予的权限。"], "note": "旧版不可导出的身份会继续保留原码，无法制作这种备份。管理员用原管理员授权文件恢复。没有备份且身份已丢失时，仍需重新申请授权。"}};
  function help(key){
   const d=docs[key],el=document.createElement('details');el.className='featureHelp';el.dataset.helpFeature=key;
   el.innerHTML='<summary>怎么用 · '+esc(d.title)+'</summary><ol>'+d.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><p class="helpNote">'+esc(d.note)+'</p><figure><a target="_blank" rel="noopener" href="help/'+key+'.png?v=access-requests"><img loading="lazy" src="help/'+key+'.png?v=access-requests" alt="'+esc(d.title)+'手机操作示意"></a><figcaption>手机操作示意 · 演示数据 · 橙框为重点 · 点击图片放大</figcaption></figure>';
@@ -2587,6 +2679,7 @@ $('methodsBtn').onclick=()=>{openMethods612();if(!available)syncStock()};
    if(title==='药品详情')key='details';
    if(title==='库存管理员')key='admin';
    if(title==='设备授权'||title==='我的权限')key='auth';
+   if(title==='备份设备授权'||title==='恢复设备授权')key='deviceIdentity';
    if(title.includes('分享')||title.includes('二维码'))key='share';
    if(key)put(body,key,'helpModal');
    if($('scanBox'))put($('scanBox'),'ocr','helpOCR',false);
