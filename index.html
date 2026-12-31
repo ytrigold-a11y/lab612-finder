@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08786b">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-RwQ1Js9t/tsXJyp6RbkTRqZfn7DxYWhx92Q/w6w3KJY='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; connect-src 'self' https://lab612-label-reader.pages.dev https://evident-ptarmigan-d8dk4y45bc727d-1566611885.ap-shanghai.app.tcloudbase.com; style-src 'unsafe-inline'; worker-src 'self'; script-src 'sha256-1LR/FXf1ZT7wSLr4ua+fW6aiqriP7eflDY5c2NTcwJc='; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>612 实验室 · 药品查询</title>
 <meta name="description" content="查找 612 实验室药品的登记位置。支持中英文名称、常用别名、CAS 号和记录编号查询。">
 <meta name="referrer" content="no-referrer">
@@ -868,7 +868,7 @@ function refresh(){limit=20;render()}
 function resetZone(){zone=-1;cut='';refresh()}
 $('infoFilter').onchange=()=>refresh();
 function searchFor(x){
- document.body.dataset.page='query';
+ document.body.dataset.page='query';querySync612();
  $('infoFilter').value='';
  cancel612();
  mode612='';
@@ -876,8 +876,8 @@ function searchFor(x){
  if(window.innerWidth>650){$('query').focus();$('query').setSelectionRange(x.length,x.length)}
  else $('query').blur();
 }
-$('query').oninput=()=>{document.body.dataset.page='query';mode612='';refresh();schedule612()};
-$('search').onsubmit=e=>{e.preventDefault();document.body.dataset.page='query';mode612='';refresh();rememberQuery612();$('query').blur();if($('results').getBoundingClientRect().top>window.innerHeight*.60)$('zones').scrollIntoView({block:'start'})};
+$('query').oninput=()=>{document.body.dataset.page='query';querySync612();mode612='';refresh();schedule612()};
+$('search').onsubmit=e=>{e.preventDefault();document.body.dataset.page='query';querySync612();mode612='';refresh();rememberQuery612();$('query').blur();if($('results').getBoundingClientRect().top>window.innerHeight*.60)$('zones').scrollIntoView({block:'start'})};
 $('zones').onclick=e=>{const b=e.target.closest('button');if(b){zone=+b.dataset.i;cut='';refresh();$('zones').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
 $('examples').onclick=e=>{if(e.target.tagName==='BUTTON')searchFor(e.target.textContent)};
 $('shelf').onchange=e=>{cut=e.target.value;refresh()};
@@ -1168,7 +1168,6 @@ async function ensureDevice612(){
    const who=navigator.locks?.request?await navigator.locks.request('lab612.identity.v3',create):await create();
    device=who;deviceCode=await shortCode(who.pub);identityLoadError612='';
    try{await navigator.storage?.persist?.()}catch{}
-   try{await identify()}catch{live=false}
    return who
   }finally{creatingIdentity612=null}
  })();
@@ -1211,7 +1210,7 @@ function identityBackupPanel612(restore=false){
     const recovered=await readDeviceBackup612(JSON.parse(await file.text()),password),code=await shortCode(recovered.pub);
     if(device&&device.pub!==recovered.pub&&!confirm('恢复后将切换为备份中的设备身份，是否继续？'))return;
     await keyStore('put',recovered);device=recovered;deviceCode=code;identityLoadError612='';verified='viewer';revision=0;live=false;ownAccess612=null;devices=[];queueAccess612=[];
-    try{await identify();await loadMembers('已恢复原设备码。权限以管理员当前设置为准。')}catch{authPanel('已恢复原设备码，联网后刷新权限即可。')}
+    try{await loadMembers('已恢复原设备码。权限以管理员当前设置为准。')}catch{authPanel('已恢复原设备码，联网后刷新权限即可。')}
    }else{
     if(password!==$('identityBackupAgain').value)throw Error('两次密码不一致。');
     const data=await makeDeviceBackup612(who,password);
@@ -1251,18 +1250,25 @@ async function sendLab(op,data={},who=device,retry=true){
  }
  return res;
 }
-async function identify(who=device,keep=false){
- const info=await sendLab('role',{},who);
+
+async function readCloud612(view='',inventory=false,who=device,keep=false,extras={}){
+ if(identityStartup612)await identityStartup612;
+ who=who||device;if(!who)throw Error('请先完成设备授权。');
+ const info=await sendLab('session',{view,...extras,...(inventory?{since:cloudCursor}:{})},who);
  if(info.code!==await shortCode(who.pub)||!['admin','viewer','editor'].includes(info.role))throw Error('设备验证失败。');
  if(keep){
   if(info.role!=='admin')throw Error('请使用此实验室的管理员授权文件。');
   await keyStore('put',who);device=who;
  }
- if(who!==device)return;
+ if(who!==device)return info;
  identityLoadError612='';verified=info.role;deviceCode=info.code;revision=info.revision;live=true;lastCheck=Date.now();
- if(info.feed)acceptFeed(info.feed,true);
- updateStatus();
+ if(info.feed)consumePublicFeed612(info.feed);
+ updateStatus();return info
 }
+async function identify(who=device,keep=false){
+ return readCloud612('',false,who,keep)
+}
+
 function authError(e){
  const err=$('linkError');if(err){err.textContent=e.message||'连接失败，请重试。';err.scrollIntoView({block:'nearest'})}
  else toast(e.message||'请重试');
@@ -1275,6 +1281,7 @@ function renderAccessRequests612(){
  const error=message=>{if($('requestAccessError'))$('requestAccessError').textContent=message};
  if(!admin){
   if(!device||verified==='editor')return;
+  if(!live){host.innerHTML='<p class="fine">正在确认当前设备权限，请稍候；联网后也可点击下方刷新权限。</p>';return}
   const r=ownAccess612?.request,pending=r?.phase==='pending'&&!ownAccess612?.enabled;
   host.innerHTML='<h3>申请授权</h3><p class="fine">填写称呼和设备说明后提交，管理员在网页集中授权。信息仅你与管理员可见。</p>'+(pending?'<div class="hint">申请待处理 · '+esc(r.label)+'<p>'+esc(r.note||'')+'</p></div><button class="outline" id="cancelAccessRequest">撤回申请</button>':(r?'<p class="fine">'+(r.phase==='rejected'?'上次申请未通过，可核对信息后重新申请。':r.phase==='approved'?'本机权限已撤销，可重新申请。':'上次申请已撤回。')+'</p>':'')+'<form id="accessRequestForm">'+field('称呼 *','accessName',r?.label||'',36,'例如 小林',true)+field('设备说明','accessNote',r?.note||'',120,'例如 小林的手机 / 实验室电脑')+'<button class="primary" type="submit">提交授权申请</button></form>')+'<button id="refreshAccessRequest" class="link" style="margin:12px 0">刷新申请状态 / 权限</button><p id="requestAccessError" role="alert"></p>';
   const save=async action=>{
@@ -1286,7 +1293,7 @@ function renderAccessRequests612(){
   };
   if($('accessRequestForm'))$('accessRequestForm').onsubmit=e=>{e.preventDefault();save('submit')};
   if($('cancelAccessRequest'))$('cancelAccessRequest').onclick=()=>save('cancel');
-  $('refreshAccessRequest').onclick=async()=>{host.inert=true;try{await identify();await loadMembers(verified==='editor'?'已授权，可以直接保存库存变更。':'已刷新申请状态。')}catch(e){host.inert=false;error(e.message)}};
+  $('refreshAccessRequest').onclick=async()=>{host.inert=true;try{await loadMembers();if(panel.open&&stockView==='auth')authPanel(verified==='editor'?'已授权，可以直接保存库存变更。':'已刷新申请状态。')}catch(e){host.inert=false;error(e.message)}};
   return
  }
  const pending=queueAccess612.filter(x=>x.phase==='pending'&&!x.enabled),done=queueAccess612.filter(x=>x.phase!=='pending'||x.enabled),selected=new Set();
@@ -1351,23 +1358,24 @@ function authPanel(hint=''){
     const key=await crypto.subtle.importKey('pkcs8',binary64(contents.privateKey),algorithm,false,['sign']);
     who={pub:rootPub,key};
    }catch{throw Error('文件无效，请选取 612 库存管理员授权文件。')}
-   await identify(who,true);await loadMembers('管理员已连接。');
+   const info=await readCloud612('members',false,who,true);devices=info.devices;queueAccess612=info.requests;if(panel.open&&stockView==='auth')authPanel('管理员已连接。');
   }catch(err){authError(err)}finally{el.disabled=false}
  };
 }
 async function loadMembers(msg=''){
- if(verified==='admin'){
- const [members,requests]=await Promise.all([sendLab('list'),sendLab('accessRequests',{action:'list'})]);devices=members.devices;queueAccess612=requests.requests;
- }else {devices=[];queueAccess612=[];if(device)ownAccess612=await sendLab('accessRequests',{action:'mine'})}
+ const info=await readCloud612('members',!available||Date.now()-lastContact>=30000);
+ if(verified==='admin'){devices=info.devices;queueAccess612=info.requests}
+ else{devices=[];queueAccess612=[];ownAccess612={request:info.request,enabled:info.enabled}}
  if(panel.open&&stockView==='auth')authPanel(msg);
 }
+
 async function routeAccess(task,id,btn){
  if(btn.disabled)return;
  btn.disabled=true;
  try{
   if(task==='access'){
    authPanel();
-   if(device){await identify();await loadMembers()}
+   if(device){await loadMembers()}
 
   }else if(task==='invite'){
    if(verified!=='admin')return;
@@ -1380,7 +1388,7 @@ async function routeAccess(task,id,btn){
    const el=$('deviceCode');el.select();try{await navigator.clipboard.writeText(el.value);toast('设备码已复制')}catch{toast('请复制选中的设备码')}
   }else if(task==='refreshRole'){
    await identify();
-   await loadMembers(verified==='viewer'?'设备尚未获授权，请先把设备码发给管理员。':'权限已更新，可以直接保存。');
+   await loadMembers();if(panel.open&&stockView==='auth')authPanel(verified==='viewer'?'设备尚未获授权，请提交申请并等待管理员处理。':'权限已更新，可以直接保存。');
   }else if(task==='forget'){
    if(!confirm('清除后，成员需重新授权，管理员需重新导入文件。确定清除当前浏览器的授权？'))return;
    await keyStore('delete');device=null;verified='viewer';live=false;deviceCode='';revision=0;devices=[];updateStatus();authPanel('已清除本机授权。');
@@ -1406,33 +1414,35 @@ async function initDevice(){
   const current=device;
   if(current){
    const code=await shortCode(current.pub);
-   if(current===device){deviceCode=code;await identify(current)}
+   if(current===device)deviceCode=code
   }
  }catch(e){live=false;identityLoadError612=e.message}
- updateStatus();if(invited&&!panel.open){authPanel();if(device)loadMembers().catch(authError)}
+ updateStatus();
 }
 let stockView='',returnView='active',hubSearch='',saving=false,cloudCursor=0;
+let identityStartup612=null,cloudAttempted612=false,syncFresh612=false,cacheAt612=0;
 received=emptyStock;
 inventory.splice(0,inventory.length,...stock.groups);
 try{readMine(JSON.parse(localStorage.getItem(storageKey)||'{}'))}catch{}
 function updateStatus(){
  const banner=$('stockAlert'),msg=$('syncState');
+ const label=document.querySelector('.homeStockNote');if(label)label.textContent=busy?'正在同步最新变更':available?'已同步最新变更 · 余量待现场确认':cacheAt612?'最近缓存 '+new Date(cacheAt612).toLocaleDateString('zh-CN')+' · 查询时更新':'原始清单 · 查询时同步最新变更';
  $('activeTotal').textContent=stock.items.size-stock.archived.length;
  $('areaTotal').textContent=new Set(inventory.flatMap(g=>g.ls.map(r=>r.B))).size;
  $('binTotal').textContent=stock.archived.length?' · '+stock.archived.length+' 条已移出':'';
  $('accessBtn').textContent=verified==='admin'?'成员授权':verified==='editor'?'我的权限':'设备授权';
  $('accessBtn').dataset.link=verified!=='viewer'&&live?'yes':'no';
- msg.textContent=busy?'正在同步…':available?'已同步 '+new Date(lastContact).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false}):'未同步';
- let note=!available&&!busy?'未能取得最新变更。请先同步，再核对位置和余量。':'';
+ msg.textContent=busy?'正在同步…':available?'已同步 '+new Date(lastContact).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false}):cacheAt612?'本机缓存 · 查询时同步':'查询时同步';
+ let note=!available&&!busy&&cloudAttempted612?'未能取得最新变更。请先同步，再核对位置和余量。':'';
  if(verified!=='viewer'&&!live)note+=' 设备权限检查失败，请打开权限面板刷新。';
  banner.hidden=!note;banner.innerHTML=note?esc(note)+' <button data-stock="sync">重新同步</button>':'';
 }
-function acceptFeed(data,fromLAN=false){
+function acceptFeed(data,fromLAN=false,fromCache=false){
  if(data?.format!=='lab612-v1'||data?.entries?.catalog?.base!==932)throw Error('无法核对库存');
  const all={...received.entries};
  for(const [k,e] of Object.entries(data.entries)){
   if(k!=='catalog'&&all[k]&&!eqEvent(e,all[k]))throw Error('同一编号的版本不一致。');
-  if(k==='catalog'&&(e.updates?.length||0)<(all.catalog.updates?.length||0))continue;
+  if(k==='catalog'&&((e.updates?.length||0)<(all.catalog.updates?.length||0)||(e.locations?.length||0)<(all.catalog.locations?.length||0)))continue;
   all[k]=e;
  }
  const changed=JSON.stringify(all.catalog.locations||[])!==JSON.stringify(received.entries.catalog.locations||[])||(all.catalog.updates?.length||0)>(received.entries.catalog.updates?.length||0)||Object.keys(all).length!==Object.keys(received.entries).length;
@@ -1453,27 +1463,59 @@ function acceptFeed(data,fromLAN=false){
   }
  }
 
- available=true;lastContact=Date.now();
+ available=!fromCache;if(!fromCache){lastContact=Date.now();cacheAt612=lastContact;persistPublicCache612()}
  if(panel.open&&stockView==='returns')review612();
 }
-async function syncStock(show=false){
- if(busy)return busy;
- busy=(async()=>{
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),13000);
-  let ok=false;
-  try{
-   const response=await fetch(cloudEndpoint+'?since='+cloudCursor+'&t='+Date.now(),{cache:'no-store',credentials:'omit',signal:controller.signal});
-   if(!response.ok)throw Error();
-   const payload=await response.json();
-   if(payload.start!==cloudCursor||!Number.isSafeInteger(payload.total)||payload.total<cloudCursor||Object.keys(payload.entries).length!==1+payload.total-cloudCursor)throw Error('库存版本不连续');
-   acceptFeed(payload);cloudCursor=payload.total;ok=true;
-  }catch{available=false}finally{clearTimeout(timeout)}
-  if(show&&device){try{await identify()}catch{}}
-  if(show)toast(ok?'已同步库存':'同步失败，请联网后再试');
-  return ok;
- })();
- updateStatus();try{return await busy}finally{busy=null;updateStatus()}
+
+const publicCacheKey612='lab612.public-inventory.evident-ptarmigan.v1';
+function persistPublicCache612(){
+ try{
+  const catalog=received.entries.catalog;
+  const entries={...received.entries,catalog:{schema:catalog.schema,base:catalog.base,updates:catalog.updates||[],locations:catalog.locations||[]}};
+  const text=JSON.stringify({format:'612-public-cache-v1',at:Date.now(),cursor:cloudCursor,feed:{format:'lab612-v1',entries}});
+  if(text.length<2000000)localStorage.setItem(publicCacheKey612,text)
+ }catch{}
 }
+function restorePublicCache612(){
+ try{
+  const text=localStorage.getItem(publicCacheKey612);if(!text||text.length>2000000)return;
+  const data=JSON.parse(text);if(data.format!=='612-public-cache-v1'||!Number.isFinite(data.at)||!Number.isSafeInteger(data.cursor)||data.cursor<0)return;
+  assemble(data.feed);acceptFeed(data.feed,false,true);cloudCursor=data.cursor;cacheAt612=data.at;updateStatus()
+ }catch{try{localStorage.removeItem(publicCacheKey612)}catch{}}
+}
+function consumePublicFeed612(payload){
+ if(!Number.isSafeInteger(payload.start)||payload.start<0||payload.start>cloudCursor||!Number.isSafeInteger(payload.total)||payload.total<payload.start||Object.keys(payload.entries).length!==1+payload.total-payload.start)throw Error('库存版本不连续');
+ cloudCursor=Math.max(cloudCursor,payload.total);acceptFeed(payload)
+}
+async function syncStock(show=false,force=false){
+ if(identityStartup612)await identityStartup612;
+ if(busy){if((show||force)&&!syncFresh612){await busy;return syncStock(show,force)}return busy}
+ if(!show&&!force&&available&&(!device||live)&&Date.now()-lastContact<30000)return true;
+ syncFresh612=!!device||show||force;cloudAttempted612=true;
+ busy=(async()=>{
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),13000);let ok=false;
+  try{
+   if(device)await readCloud612('',true);
+   else{
+    const response=await fetch(cloudEndpoint+'?since='+cloudCursor+(show||force?'&fresh=1':'&cache=1'),{cache:'no-store',credentials:'omit',signal:controller.signal});
+    if(!response.ok)throw Error();consumePublicFeed612(await response.json());
+   }
+   ok=true;
+  }catch{available=false}finally{clearTimeout(timeout)}
+  if(show)toast(ok?'已同步最新库存':'同步失败，请联网后再试');
+  return ok
+ })();
+ updateStatus();try{return await busy}finally{busy=null;syncFresh612=false;updateStatus()}
+}
+async function readyForCloud612(){
+ if(identityStartup612)await identityStartup612;
+ if(!available||(device&&!live))await syncStock();
+ return !device||live
+}
+function querySync612(){
+ if(document.body.dataset.page==='query')syncStock();
+}
+
 async function directSave(d,btn,err,order=null){
  if(saving)return;
  saving=true;
@@ -1503,9 +1545,9 @@ async function directSave(d,btn,err,order=null){
  }
 }
 function checkOnReturn(){
- if(!document.hidden&&!busy&&!saving&&Date.now()-lastContact>90000){
+ if(!document.hidden&&document.body.dataset.page==='query'&&!busy&&!saving&&Date.now()-lastContact>90000){
   syncStock();
-  if(device&&live&&Date.now()-lastCheck>300000)identify().catch(()=>{live=false;updateStatus()});
+
  }
 }
 window.addEventListener('online',checkOnReturn);
@@ -1903,7 +1945,10 @@ function orderDraft(r,g){
  return {name:r.f?.name||g.name,spec:[r.f?.brand,r.f?.sku,r.f?.spec??r.spec].filter(Boolean).join(' · ').slice(0,140)}
 }
 async function purchases(draft=null){
- if(!device||verified==='viewer'||!live)return authPanel('请先完成设备授权或刷新权限，再进入采购清单。');
+ if(identityStartup612)await identityStartup612;
+ if(!device)return authPanel('请先完成设备授权或刷新权限，再进入采购清单。');
+ modal('缺药与采购','<p>正在同步…</p>');stockView='purchase';
+ let initialOrders;try{initialOrders=await readCloud612('purchase',true);if(!panel.open||stockView!=='purchase')return}catch(e){if(panel.open&&stockView==='purchase')authPanel(e.message);return}
  stockView='purchase';
  modal('缺药与采购','<div id="orderBox"><div class="smallhead"><h2>采购清单</h2><button class="primary" id="wantNew">＋ 提需求</button></div><p class="fine">仅授权成员可见。由管理员记录采购进度，网页不会代为下单或付款。</p><div id="wantForm"></div><div role="status" id="wantMsg">正在同步…</div><div class="smallhead"><input id="wantQuery" class="field" type="search" placeholder="搜索名称、规格或备注" aria-label="搜索采购清单"><button class="link" id="wantRefresh">刷新</button></div><div id="wantTabs" class="stockTabs"></div><div id="wantList"></div></div>');
  const box=$('orderBox'),msg=$('wantMsg'),list=$('wantList'),tabs=$('wantTabs'),area=$('wantForm'),query=$('wantQuery');
@@ -1933,7 +1978,7 @@ async function purchases(draft=null){
   if(locked||!active())return;
   locked=true;msg.textContent='正在同步…';box.setAttribute('inert','');
   try{
-   const res=await sendLab('purchase',data);
+   const res=data.phase==='list'&&initialOrders?initialOrders:await sendLab('purchase',data);initialOrders=null;
    if(!active())return;
    if(!Array.isArray(res.orders))throw Error('请刷新网站后重试');
    orders=res.orders;ready=true;
@@ -1974,7 +2019,7 @@ async function purchases(draft=null){
  list.onclick=e=>{
   const b=e.target.closest('[data-order]');if(!b||locked)return;
   const o=orders.find(x=>x.id===b.dataset.order),phase=b.dataset.buy;if(!o)return;
-  if(phase==='lookup'){const show=()=>{if(active())showItem(stock.items.get(o.item))};if(stock.items.has(o.item))show();else syncStock().then(show);return}
+  if(phase==='lookup'){const show=()=>{if(active())showItem(stock.items.get(o.item))};if(stock.items.has(o.item))show();else syncStock(false,true).then(show);return}
   if(phase==='stocked')return editForm('add','',false,{name:o.name,en:'',aliases:[]},o);
   if(confirm('将「'+o.name+'」更新为「'+orderLabels[phase]+'」？仅修改记录。'))save({phase,id:o.id,version:o.version,nonce:randCode()},'已更新为'+orderLabels[phase])
  };
@@ -1985,10 +2030,11 @@ async function purchases(draft=null){
 
 
 async function positionPanel(){
- if(verified!=='admin')return authPanel('请使用管理员设备管理位置。');
- modal('存放位置管理','<p>正在同步位置…</p>');
+ if(identityStartup612)await identityStartup612;
+ if(!device)return authPanel('请使用管理员设备管理位置。');
+ modal('存放位置管理','<p>正在同步位置…</p>');stockView='positions';
  try{
- const {locations:book}=await sendLab('locations',{action:'list'});
+ const {locations:book}=await readCloud612('locations',true);if(!panel.open||stockView!=='positions')return;
  const built=['里面白皮柜','外面白皮柜','冰箱','小手套箱'],fixed=[['1层','2层','3层','4层','5层'],['1层','2层','3层','4层','5层'],['冷藏上1层','冷藏上2层','冷藏上3层','冷冻1层','篮筐（层号未载）'],['溶剂','催化相关','电池相关','小框溶剂','小框']];
  const groups=[...new Set(book.rows.map(x=>x.to[0]))];const map=[];
  const buttons=(from,n)=>{const i=map.push(from)-1;return '<button type="button" class="outline" data-pos="rename" data-n="'+i+'">改名</button><button type="button" class="outline" data-pos="delete" data-n="'+i+'" '+(n?'disabled':'')+'>删除</button>'};
@@ -1999,7 +2045,7 @@ async function positionPanel(){
   if(action==='rename'){name=prompt('新名称（最多60字）',from[1]||from[0]);if(name===null)return;name=name.trim();if(!name||name.length>60){$('positionError').textContent='请填写1至60字的名称。';return}}
   if(!confirm(action==='delete'?'确定删除「'+from.filter(Boolean).join(' · ')+'」？':'确定将「'+from.filter(Boolean).join(' · ')+'」改名为「'+name+'」？其中在用试剂的位置会一起更新。'))return;
   $('positionRows').inert=true;
-  try{await sendLab('locations',{action,from,name,version:book.version,nonce:randCode()});await syncStock();await positionPanel()}
+  try{await sendLab('locations',{action,from,name,version:book.version,nonce:randCode()});if(!panel.open||stockView!=='positions')return;await syncStock();await positionPanel()}
   catch(err){$('positionRows').inert=false;$('positionError').textContent='保存失败。位置可能已变更、仍有试剂或名称已存在，请重新打开核对。'}
  };
  }catch{modal('存放位置管理','<p>未能读取位置，请联网后重试。</p>'+cmd('positions','重试'))}
@@ -2064,7 +2110,8 @@ function batchPanel(kind,ids=[]){
 }
 
 async function auditPanel(recordId=''){
- if(verified!=='admin')return authPanel('请使用管理员设备查看操作人追溯。');
+ if(identityStartup612)await identityStartup612;
+ if(!device)return authPanel('请使用管理员设备查看操作人追溯。');
  modal('操作人追溯','<p>正在读取记录…</p>');stockView='audit';
  let rows=[],next,loading=false;
  const labels={accessRequests:'成员授权申请',accessRequest:'授权申请',accessDecision:'申请处理',labwork:'实验备料与共享取用',template:'备料清单',loan:'共享取用',save:'库存变更',batch:'批量操作',locations:'位置管理',purchase:'采购进度',grant:'授权设备',revoke:'撤销权限',renameDevice:'修改成员备注',move:'移动试剂',add:'新增试剂',info:'补录资料',use:'耗尽',remove:'撤销登记',restore:'恢复登记',location:'位置管理'};
@@ -2104,7 +2151,7 @@ async function auditPanel(recordId=''){
   if(loading)return;loading=true;
   const q=$('auditFind')?.value||recordId,k=$('auditKind')?.value||'';
   try{
-   const result=await sendLab('audit',next===undefined?{}:{before:next});
+   const result=await readCloud612('audit',false,device,false,{audit:next===undefined?{}:{before:next}});
    if(!panel.open||stockView!=='audit')return;
    rows.push(...result.rows);next=result.next;recordId=q;render();$('auditKind').value=k;$('auditKind').dispatchEvent(new Event('change'));
   }catch{if(panel.open&&stockView==='audit'){if(!$('auditError')){render()}$('auditError').textContent='读取失败，请重新打开或重试。'}}
@@ -2114,11 +2161,11 @@ async function auditPanel(recordId=''){
 }
 
 async function labWorkPanel(tab='templates',itemId=''){
- if(verified==='viewer'||!device||!live)return authPanel('实验备料和共享取用需要设备授权。');
+ if(identityStartup612)await identityStartup612;
+ if(!device)return authPanel('实验备料和共享取用需要设备授权。');
  modal(tab==='templates'?'实验备料清单':'全组共享取用','<p>正在同步…</p>');stockView='labwork';
- await syncStock();
  let data;
- try{data=await sendLab('labwork',{action:'list'})}catch(e){modal('实验协作','<p>'+esc(e.message)+'</p>');return}
+ try{data=await readCloud612('labwork',true);if(!panel.open||stockView!=='labwork')return}catch(e){if(panel.open&&stockView==='labwork')modal('实验协作','<p>'+esc(e.message)+'</p>');return}
  const render=()=>{
   modal(tab==='templates'?'实验备料清单':'全组共享取用','<div class="kitbar">'+cmd('workTemplates','实验备料清单','','outline')+cmd('workLoans','共享取用','','outline')+cmd(tab==='templates'?'workTemplates':'workLoans','刷新','','outline')+'</div><div id="workBody"></div><p id="workError" role="alert"></p>');stockView='labwork';
   const box=$('workBody');
@@ -2171,9 +2218,12 @@ async function labWorkPanel(tab='templates',itemId=''){
  render()
 }
 
-function routeStock(e){
+async function routeStock(e){
  const btn=e.target.closest('[data-stock]');if(!btn)return;
  const {stock:task,id,mode}=btn.dataset;
+ if(['manager','add','info','move','restore','use','remove','batchAdd','undoMove'].includes(task)){
+  if(!await readyForCloud612())return authPanel('请联网后刷新权限。');
+ }
  const it=stock.items.get(id);
  if(task==='workTemplates')return labWorkPanel('templates');
  if(task==='workLoans')return labWorkPanel('loans');
@@ -2274,7 +2324,7 @@ function paintKit(){
 }
 
 function openKit(mode){
- document.body.dataset.page='query';
+ document.body.dataset.page='query';querySync612();
  cancel612();
  mode612=mode612===mode?'':mode;paintKit();
  if(mode612)$('kit').scrollIntoView({block:'start'});
@@ -2461,7 +2511,7 @@ refreshReturn612();
 if(!invited)remindAgain612();
 else panel.addEventListener('close',()=>{if(!panel.open)remindAgain612()},{once:true});
 
-rebuild();render();syncStock();initDevice();
+rebuild();render();restorePublicCache612();identityStartup612=initDevice();identityStartup612.then(()=>{if(invited&&!panel.open){authPanel();if(device)loadMembers().catch(authError)}});
 
 const narrow=window.matchMedia('(max-width: 530px)');
 function placeholder(){ $('query').placeholder=narrow.matches?'药品名、别名或 CAS 号':'输入药品名、别名、英文名或 CAS 号' }
@@ -2642,7 +2692,7 @@ function openMethods612(){
   try{await navigator.clipboard.writeText(text);if(visible())msg.textContent='已复制'+(lines.length?'清单和步骤':'清单')}catch{prompt('请手动复制',text)}
  }
 }
-$('methodsBtn').onclick=()=>{openMethods612();if(!available)syncStock()};
+$('methodsBtn').onclick=async()=>{await readyForCloud612();openMethods612()};
 
 
 
@@ -2708,7 +2758,7 @@ function goHome612(){
 }
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-home612]')){e.preventDefault();goHome612()}
- if(e.target.closest('[data-browse612]')){document.body.dataset.page='query';mode612='';refresh();$('queryBreadcrumb').scrollIntoView({block:'start'})}
+ if(e.target.closest('[data-browse612]')){document.body.dataset.page='query';querySync612();mode612='';refresh();$('queryBreadcrumb').scrollIntoView({block:'start'})}
 });
 document.addEventListener('input',e=>{if(panel.open&&panel.contains(e.target)&&(e.target.closest('form')||['batchPaste','metFile'].includes(e.target.id)))panel.dataset.dirty='1'});
 $('homeGuide').onclick=()=>$('guide').click();
